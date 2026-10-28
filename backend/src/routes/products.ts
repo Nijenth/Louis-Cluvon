@@ -32,6 +32,50 @@ router.get("/", async (req, res) => {
   const page = Number(req.query.page ?? 1);
   const limit = Number(req.query.limit ?? 12);
 
+  // SECTION: READ AND VALIDATE THE PRODUCT SEARCH TERM
+// Example request: /api/products?search=keystone
+const searchParam = req.query.search;
+
+// Reject arrays, objects, or excessively long search terms.
+if (
+  searchParam !== undefined &&
+  (typeof searchParam !== "string" || searchParam.length > 80)
+) {
+  res.status(400).json({
+    error: "Invalid search parameter",
+  });
+  return;
+}
+
+// Remove accidental spaces around the customer's search.
+const search = (searchParam ?? "").trim();
+
+// SECTION: BUILD THE DATABASE SEARCH FILTER
+// Always include isPublished so drafts remain private.
+const where = {
+  isPublished: true,
+
+  // Only add text filtering when a search term is provided.
+  ...(search
+    ? {
+        OR: [
+          {
+            name: {
+              contains: search,
+              mode: "insensitive" as const,
+            },
+          },
+          {
+            description: {
+              contains: search,
+              mode: "insensitive" as const,
+            },
+          },
+        ],
+      }
+    : {}),
+};
+
   // SECTION 2: VALIDATE INPUT
   // Prevent invalid or excessively large database queries.
   if (
@@ -54,7 +98,7 @@ router.get("/", async (req, res) => {
     // take determines how many records to retrieve.
     const [products, total] = await Promise.all([
       prisma.product.findMany({
-        where: { isPublished: true },
+        where,
         orderBy: { name: "asc" },
         skip: (page - 1) * limit,
         take: limit,
@@ -85,7 +129,7 @@ router.get("/", async (req, res) => {
 
       // Count all published products, not only this page.
       prisma.product.count({
-        where: { isPublished: true },
+        where,
       }),
     ]);
 
