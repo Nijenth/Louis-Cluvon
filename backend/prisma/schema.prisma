@@ -1,0 +1,118 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// ============================================================
+/// FILE: backend/prisma/schema.prisma
+/// SECTION: LOUIS CLUVON PRODUCT DATABASE — VERSION 0.1
+/// PURPOSE: Define our first catalog tables and relationships.
+/// ============================================================
+
+/// SECTION 1: DEPARTMENTS
+/// These names match Claude's Product Data Contract v0.2.
+enum Department {
+  WOMEN
+  MEN
+  LEATHER_GOODS
+  FOOTWEAR_ACCESSORIES
+}
+
+/// SECTION 2: PRODUCT
+/// Stores information shared by all versions of a product.
+///
+/// Example: Keystone Bag is ONE product with 16 variants.
+model Product {
+  // Unique identifier and product reference.
+  id   String @id @default(cuid())
+  slug String @unique
+  sku  String @unique
+
+  // Information displayed on the storefront.
+  name        String
+  description String     @default("")
+  department  Department
+
+  // Initial catalog classification.
+  // We'll move these into related tables as the catalog grows.
+  categorySlug   String
+  categoryName   String
+  collectionSlug String
+  collectionName String
+
+  // Merchandising fields.
+  isNew        Boolean @default(false)
+  featuredRank Int     @default(0)
+  isPublished  Boolean @default(false)
+
+  // PostgreSQL can store arrays of strings.
+  materials String[]
+  care      String[]
+
+  // One product can have MANY variants.
+  variants ProductVariant[]
+
+  // Automatically managed timestamps.
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes help filter product lists efficiently.
+  @@index([department, categorySlug])
+  @@index([collectionSlug])
+}
+
+/// SECTION 3: PRODUCT VARIANT
+/// Each purchasable configuration has its own SKU and price.
+///
+/// Example:
+/// LC01-L-BAG-013-NOI-S-PAL = Noir / Small / Palladium
+model ProductVariant {
+  id  String @id @default(cuid())
+  sku String @unique
+
+  // Foreign key connecting this variant to its product.
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  // Flexible options structure.
+  // Example: {"COLOUR":"NOI","SIZE":"S","FINISH":"PAL"}
+  options Json
+
+  // Store USD $4,100 as 410000 cents.
+  // Never use floating-point values for money.
+  priceAmount Int
+  currency    String @default("USD") @db.VarChar(3)
+
+  // Each variant can have one inventory record.
+  inventory Inventory?
+
+  @@index([productId])
+}
+
+/// SECTION 4: INVENTORY
+/// Tracks actual stock for one purchasable variant.
+///
+/// Available stock = onHand - reserved.
+/// Public API clients must never receive exact stock counts.
+model Inventory {
+  // The variant ID is also this table's primary key.
+  variantId String @id
+
+  // One-to-one relationship with ProductVariant.
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  // Physical units and units reserved for orders.
+  onHand   Int @default(0)
+  reserved Int @default(0)
+
+  updatedAt DateTime @updatedAt
+}
