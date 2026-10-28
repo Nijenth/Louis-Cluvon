@@ -17,6 +17,136 @@ import { prisma } from "../db/prisma.js";
 // SECTION 2: CREATE THE PRODUCT ROUTER
 const router = Router();
 
+// ============================================================
+// SECTION: PRODUCT CATALOG API
+// PURPOSE: Retrieve a paginated list of published products.
+//
+// Example:
+// GET /api/products
+// GET /api/products?page=1&limit=12
+// ============================================================
+
+router.get("/", async (req, res) => {
+  // SECTION 1: READ PAGINATION PARAMETERS
+  // Query parameters come from the URL after the ? symbol.
+  const page = Number(req.query.page ?? 1);
+  const limit = Number(req.query.limit ?? 12);
+
+  // SECTION 2: VALIDATE INPUT
+  // Prevent invalid or excessively large database queries.
+  if (
+    !Number.isSafeInteger(page) ||
+    !Number.isSafeInteger(limit) ||
+    page < 1 ||
+    page > 10000 ||
+    limit < 1 ||
+    limit > 24
+  ) {
+    res.status(400).json({
+      error: "Invalid pagination parameters",
+    });
+    return;
+  }
+
+  try {
+    // SECTION 3: RETRIEVE PRODUCTS FROM POSTGRESQL
+    // skip determines how many records to move past.
+    // take determines how many records to retrieve.
+    const [products, total] = await Promise.all([
+      prisma.product.findMany({
+        where: { isPublished: true },
+        orderBy: { name: "asc" },
+        skip: (page - 1) * limit,
+        take: limit,
+        select: {
+          name: true,
+          slug: true,
+          department: true,
+          categoryName: true,
+          isNew: true,
+
+          // Variant prices determine the displayed starting price.
+          variants: {
+            select: {
+              priceAmount: true,
+              currency: true,
+
+              // Internal values are used only for availability.
+              inventory: {
+                select: {
+                  onHand: true,
+                  reserved: true,
+                },
+              },
+            },
+          },
+        },
+      }),
+
+      // Count all published products, not only this page.
+      prisma.product.count({
+        where: { isPublished: true },
+      }),
+    ]);
+
+    // SECTION 4: TRANSFORM DATABASE RECORDS
+    // Never return raw inventory quantities to customers.
+    const items = products.map((product) => {
+      // Find the cheapest variant.
+      // Our current demonstration catalog uses USD.
+      const cheapestVariant = [...product.variants].sort(
+        (a, b) => a.priceAmount - b.priceAmount,
+      )[0];
+
+      // Does at least one variant have available stock?
+      const isAvailable = product.variants.some((variant) => {
+        const onHand = variant.inventory?.onHand ?? 0;
+        const reserved = variant.inventory?.reserved ?? 0;
+
+        return onHand - reserved > 0;
+      });
+
+      return {
+        name: product.name,
+        slug: product.slug,
+        department: product.department,
+        categoryName: product.categoryName,
+        isNew: product.isNew,
+
+        // Amounts use integer currency minor units.
+        priceFrom: cheapestVariant
+          ? {
+              amount: cheapestVariant.priceAmount,
+              currency: cheapestVariant.currency,
+            }
+          : null,
+
+        // Public boolean, never an exact stock count.
+        isAvailable,
+      };
+    });
+
+    // SECTION 5: RETURN THE PAGINATED RESPONSE
+    res.status(200).json({
+      data: items,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    });
+  } catch (error) {
+    // SECTION 6: DATABASE ERROR HANDLING
+    // Keep internal error details off the public API.
+    console.error("Product catalog lookup failed:", error);
+
+    res.status(500).json({
+      error: "Unable to retrieve product catalog",
+    });
+  }
+});
+
 // SECTION 3: GET ONE PRODUCT USING ITS SLUG
 router.get("/:slug", async (req, res) => {
   // :slug is the variable part of the URL.
