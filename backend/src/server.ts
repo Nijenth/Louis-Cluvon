@@ -1,0 +1,73 @@
+/*
+ * ============================================================
+ * LOUIS CLUVON — BACKEND SERVER
+ * File: backend/src/server.ts
+ * ============================================================
+ *
+ * PURPOSE:
+ * This file creates and starts our Express HTTP server.
+ *
+ * RESPONSIBILITIES:
+ * 1. Initialize Express.
+ * 2. Configure the server port.
+ * 3. Define our first API endpoint.
+ * 4. Start listening for incoming HTTP requests.
+ *
+ * DEBUGGING:
+ * Search "SECTION:" in Cursor to jump between code sections.
+ * ============================================================
+ */
+
+// ============================================================
+// SECTION 1: IMPORTS
+// ============================================================
+
+// Import Express, the framework we use to build our API.
+import express from "express";
+
+// ============================================================
+// SECTION 2: SERVER CONFIGURATION
+// ============================================================
+
+// Create an Express application instance.
+// We'll register routes and middleware on this object.
+const app = express();
+
+// Read PORT from the environment, or use 3001 by default.
+// Number() converts an environment variable from text to a number.
+const PORT = Number(process.env.PORT ?? 3001);
+
+// ============================================================
+// SECTION 3: API ROUTES
+// ============================================================
+
+// HEALTH CHECK ENDPOINT
+// Method: GET
+// URL: http://localhost:3001/api/health
+//
+// PURPOSE:
+// Check whether the Express server is running and responding.
+//
+// PARAMETERS:
+// _req = Incoming request (unused in this endpoint).
+// res  = Outgoing response sent to the client.
+//
+// RETURNS:
+// HTTP 200 with a JSON object.
+app.get("/api/health", (_req, res) => {
+  // Send a successful HTTP response as JSON.
+  res.status(200).json({
+    status: "ok",
+    service: "louis-cluvon-api",
+  });
+});
+
+// ============================================================
+// SECTION 4: START SERVER
+// ============================================================
+
+// Start listening for HTTP requests on the configured port.
+app.listen(PORT, () => {
+  // This message appears in Cursor's terminal when listening starts.
+  console.log(`Louis Cluvon API running on port ${PORT}`);
+});

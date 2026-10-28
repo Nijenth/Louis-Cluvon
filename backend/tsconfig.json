@@ -1,0 +1,4 @@
+// This tells TypeScript how to check and compile our backend code.
+
+{"compilerOptions":
+{"target":"ES2022","module":"NodeNext","moduleResolution":"NodeNext","rootDir":"./src","outDir":"./dist","strict":true,"esModuleInterop":true,"skipLibCheck":true,"types":["node"]},"include":["src/**/*.ts"]}
