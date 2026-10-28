@@ -1,0 +1,441 @@
+{
+  "_note": "MOCK DATA for design only. Proposed catalogue, prices and stock, not approved for production. Shapes follow the LOUIS CLUVON Product Data Contract v0.2. Image URLs are production paths; see asset-manifest.json.",
+  "contractVersion": "0.2",
+  "id": "prd_013",
+  "slug": "keystone-bag",
+  "sku": "LC01-L-BAG-013",
+  "name": "Keystone Bag",
+  "department": "LEATHER_GOODS",
+  "category": {
+    "slug": "handbags",
+    "name": "Top-handle bag"
+  },
+  "collection": {
+    "slug": "collection-01",
+    "name": "After the Rain"
+  },
+  "isNew": true,
+  "featuredRank": 13,
+  "price": {
+    "min": 410000,
+    "max": 480000,
+    "currency": "USD"
+  },
+  "availability": "IN_STOCK",
+  "swatches": [
+    {
+      "code": "NOI",
+      "name": "Noir",
+      "hex": "#111111",
+      "families": [
+        "NOI"
+      ],
+      "soldOut": false
+    },
+    {
+      "code": "IVO",
+      "name": "Ivory",
+      "hex": "#F2EDE4",
+      "families": [
+        "IVO"
+      ],
+      "soldOut": false
+    },
+    {
+      "code": "ROS",
+      "name": "Dusk Rose",
+      "hex": "#C48A8F",
+      "families": [
+        "ROS"
+      ],
+      "soldOut": false
+    },
+    {
+      "code": "TAB",
+      "name": "Tabac",
+      "hex": "#6E4B33",
+      "families": [
+        "TAB"
+      ],
+      "soldOut": false
+    }
+  ],
+  "images": {
+    "front": {
+      "id": "img_013_front",
+      "role": "FRONT",
+      "kind": "TECHNICAL_DRAWING",
+      "url": "/media/products/lc01-l-bag-013/front.svg",
+      "width": 1200,
+      "height": 1500,
+      "alt": "Keystone Bag, technical drawing, front view",
+      "focalPoint": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "srcset": [],
+      "optionValueCode": null
+    },
+    "back": {
+      "id": "img_013_back",
+      "role": "BACK",
+      "kind": "TECHNICAL_DRAWING",
+      "url": "/media/products/lc01-l-bag-013/back.svg",
+      "width": 1200,
+      "height": 1500,
+      "alt": "Keystone Bag, technical drawing, back view",
+      "focalPoint": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "srcset": [],
+      "optionValueCode": null
+    }
+  },
+  "description": "A structured top-handle with a trapezoid body that echoes its own clasp; the Keystone turns to open. The Cluvon Line runs up both gussets. Detachable shoulder strap.",
+  "materials": [
+    "Box calf",
+    "Suede lining with Pavement jacquard pocket",
+    "Palladium or Aged Gold Keystone clasp"
+  ],
+  "care": [
+    "Wipe with a soft, dry cloth",
+    "Keep away from water, heat and direct sunlight",
+    "Store stuffed, in its dust bag"
+  ],
+  "options": [
+    {
+      "code": "COLOUR",
+      "label": "Colour",
+      "values": [
+        {
+          "code": "NOI",
+          "label": "Noir",
+          "hex": "#111111",
+          "families": [
+            "NOI"
+          ]
+        },
+        {
+          "code": "IVO",
+          "label": "Ivory",
+          "hex": "#F2EDE4",
+          "families": [
+            "IVO"
+          ]
+        },
+        {
+          "code": "ROS",
+          "label": "Dusk Rose",
+          "hex": "#C48A8F",
+          "families": [
+            "ROS"
+          ]
+        },
+        {
+          "code": "TAB",
+          "label": "Tabac",
+          "hex": "#6E4B33",
+          "families": [
+            "TAB"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "SIZE",
+      "label": "Size",
+      "system": null,
+      "values": [
+        {
+          "code": "S",
+          "label": "Small · 22 cm"
+        },
+        {
+          "code": "M",
+          "label": "Medium · 28 cm"
+        }
+      ]
+    },
+    {
+      "code": "FINISH",
+      "label": "Hardware",
+      "values": [
+        {
+          "code": "PAL",
+          "label": "Palladium",
+          "hex": "#C9CBCC",
+          "families": [
+            "PAL"
+          ]
+        },
+        {
+          "code": "GLD",
+          "label": "Aged Gold",
+          "hex": "#B8955A",
+          "families": [
+            "GLD"
+          ]
+        }
+      ]
+    }
+  ],
+  "variants": [
+    {
+      "id": "var_013_NOI_S_PAL",
+      "sku": "LC01-L-BAG-013-NOI-S-PAL",
+      "options": {
+        "COLOUR": "NOI",
+        "SIZE": "S",
+        "FINISH": "PAL"
+      },
+      "price": {
+        "amount": 410000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_013_NOI_S_GLD",
+      "sku": "LC01-L-BAG-013-NOI-S-GLD",
+      "options": {
+        "COLOUR": "NOI",
+        "SIZE": "S",
+        "FINISH": "GLD"
+      },
+      "price": {
+        "amount": 410000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_013_NOI_M_PAL",
+      "sku": "LC01-L-BAG-013-NOI-M-PAL",
+      "options": {
+        "COLOUR": "NOI",
+        "SIZE": "M",
+        "FINISH": "PAL"
+      },
+      "price": {
+        "amount": 480000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_013_NOI_M_GLD",
+      "sku": "LC01-L-BAG-013-NOI-M-GLD",
+      "options": {
+        "COLOUR": "NOI",
+        "SIZE": "M",
+        "FINISH": "GLD"
+      },
+      "price": {
+        "amount": 480000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_013_IVO_S_PAL",
+      "sku": "LC01-L-BAG-013-IVO-S-PAL",
+      "options": {
+        "COLOUR": "IVO",
+        "SIZE": "S",
+        "FINISH": "PAL"
+      },
+      "price": {
+        "amount": 410000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_013_IVO_S_GLD",
+      "sku": "LC01-L-BAG-013-IVO-S-GLD",
+      "options": {
+        "COLOUR": "IVO",
+        "SIZE": "S",
+        "FINISH": "GLD"
+      },
+      "price": {
+        "amount": 410000,
+        "currency": "USD"
+      },
+      "availability": "SOLD_OUT"
+    },
+    {
+      "id": "var_013_IVO_M_PAL",
+      "sku": "LC01-L-BAG-013-IVO-M-PAL",
+      "options": {
+        "COLOUR": "IVO",
+        "SIZE": "M",
+        "FINISH": "PAL"
+      },
+      "price": {
+        "amount": 480000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_013_IVO_M_GLD",
+      "sku": "LC01-L-BAG-013-IVO-M-GLD",
+      "options": {
+        "COLOUR": "IVO",
+        "SIZE": "M",
+        "FINISH": "GLD"
+      },
+      "price": {
+        "amount": 480000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_013_ROS_S_PAL",
+      "sku": "LC01-L-BAG-013-ROS-S-PAL",
+      "options": {
+        "COLOUR": "ROS",
+        "SIZE": "S",
+        "FINISH": "PAL"
+      },
+      "price": {
+        "amount": 410000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_013_ROS_S_GLD",
+      "sku": "LC01-L-BAG-013-ROS-S-GLD",
+      "options": {
+        "COLOUR": "ROS",
+        "SIZE": "S",
+        "FINISH": "GLD"
+      },
+      "price": {
+        "amount": 410000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_013_ROS_M_PAL",
+      "sku": "LC01-L-BAG-013-ROS-M-PAL",
+      "options": {
+        "COLOUR": "ROS",
+        "SIZE": "M",
+        "FINISH": "PAL"
+      },
+      "price": {
+        "amount": 480000,
+        "currency": "USD"
+      },
+      "availability": "LOW_STOCK"
+    },
+    {
+      "id": "var_013_ROS_M_GLD",
+      "sku": "LC01-L-BAG-013-ROS-M-GLD",
+      "options": {
+        "COLOUR": "ROS",
+        "SIZE": "M",
+        "FINISH": "GLD"
+      },
+      "price": {
+        "amount": 480000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_013_TAB_S_PAL",
+      "sku": "LC01-L-BAG-013-TAB-S-PAL",
+      "options": {
+        "COLOUR": "TAB",
+        "SIZE": "S",
+        "FINISH": "PAL"
+      },
+      "price": {
+        "amount": 410000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_013_TAB_S_GLD",
+      "sku": "LC01-L-BAG-013-TAB-S-GLD",
+      "options": {
+        "COLOUR": "TAB",
+        "SIZE": "S",
+        "FINISH": "GLD"
+      },
+      "price": {
+        "amount": 410000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_013_TAB_M_PAL",
+      "sku": "LC01-L-BAG-013-TAB-M-PAL",
+      "options": {
+        "COLOUR": "TAB",
+        "SIZE": "M",
+        "FINISH": "PAL"
+      },
+      "price": {
+        "amount": 480000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_013_TAB_M_GLD",
+      "sku": "LC01-L-BAG-013-TAB-M-GLD",
+      "options": {
+        "COLOUR": "TAB",
+        "SIZE": "M",
+        "FINISH": "GLD"
+      },
+      "price": {
+        "amount": 480000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    }
+  ],
+  "gallery": [
+    {
+      "id": "img_013_front",
+      "role": "FRONT",
+      "kind": "TECHNICAL_DRAWING",
+      "url": "/media/products/lc01-l-bag-013/front.svg",
+      "width": 1200,
+      "height": 1500,
+      "alt": "Keystone Bag, technical drawing, front view",
+      "focalPoint": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "srcset": [],
+      "optionValueCode": null
+    },
+    {
+      "id": "img_013_back",
+      "role": "BACK",
+      "kind": "TECHNICAL_DRAWING",
+      "url": "/media/products/lc01-l-bag-013/back.svg",
+      "width": 1200,
+      "height": 1500,
+      "alt": "Keystone Bag, technical drawing, back view",
+      "focalPoint": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "srcset": [],
+      "optionValueCode": null
+    }
+  ]
+}
