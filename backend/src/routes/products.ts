@@ -107,6 +107,36 @@ const category =
     : undefined;
 
 // ============================================================
+// SECTION: PRODUCT SORTING
+// PURPOSE: Control the display order of catalog products.
+// ============================================================
+
+// SECTION 1: READ SORT OPTION
+// Examples:
+// /api/products?sort=name_asc
+// /api/products?sort=name_desc
+const requestedSort = req.query.sort;
+
+// SECTION 2: VALIDATE SORT OPTION
+// Only two alphabetical options are supported in this stage.
+// Reject unknown values instead of silently ignoring them.
+if (
+  requestedSort !== undefined &&
+  requestedSort !== "name_asc" &&
+  requestedSort !== "name_desc"
+) {
+  res.status(400).json({
+    error: "Invalid sort parameter",
+  });
+  return;
+}
+
+// SECTION 3: CHOOSE SORT DIRECTION
+// Default to alphabetical A-Z when no sort is specified.
+const nameDirection: "asc" | "desc" =
+  requestedSort === "name_desc" ? "desc" : "asc";
+
+// ============================================================
 // SECTION: BUILD THE COMBINED DATABASE FILTER
 // PURPOSE: Apply search, department and category together.
 // ============================================================
@@ -168,7 +198,10 @@ const where = {
     const [products, total] = await Promise.all([
       prisma.product.findMany({
         where,
-        orderBy: { name: "asc" },
+        orderBy: [
+          { name: nameDirection },
+          { slug: "asc" },
+        ],
         skip: (page - 1) * limit,
         take: limit,
         select: {
