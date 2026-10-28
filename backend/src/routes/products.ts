@@ -50,12 +50,81 @@ if (
 // Remove accidental spaces around the customer's search.
 const search = (searchParam ?? "").trim();
 
-// SECTION: BUILD THE DATABASE SEARCH FILTER
-// Always include isPublished so drafts remain private.
+// ============================================================
+// SECTION: DEPARTMENT AND CATEGORY FILTERS
+// PURPOSE: Validate customer-selected catalog filters.
+// ============================================================
+
+// SECTION 1: SUPPORTED DEPARTMENTS
+// These values correspond to our Department enum in schema.prisma.
+const allowedDepartments = [
+  "WOMEN",
+  "MEN",
+  "LEATHER_GOODS",
+  "FOOTWEAR_ACCESSORIES",
+] as const;
+
+// SECTION 2: READ DEPARTMENT FROM THE URL
+// Example: /api/products?department=LEATHER_GOODS
+const requestedDepartment = req.query.department;
+
+// Find the matching valid department.
+// If there is no match, department will be undefined.
+const department = allowedDepartments.find(
+  (value) => value === requestedDepartment,
+);
+
+// Reject unsupported departments, including arrays or objects.
+if (requestedDepartment !== undefined && !department) {
+  res.status(400).json({
+    error: "Invalid department filter",
+  });
+  return;
+}
+
+// SECTION 3: READ CATEGORY FROM THE URL
+// Example: /api/products?category=handbags
+const requestedCategory = req.query.category;
+
+// Categories use lowercase URL-friendly slugs.
+// Reject unexpected types, excessively long values,
+// and invalid characters.
+if (
+  requestedCategory !== undefined &&
+  (typeof requestedCategory !== "string" ||
+    requestedCategory.length > 80 ||
+    !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(requestedCategory))
+) {
+  res.status(400).json({
+    error: "Invalid category filter",
+  });
+  return;
+}
+
+const category =
+  typeof requestedCategory === "string"
+    ? requestedCategory
+    : undefined;
+
+// ============================================================
+// SECTION: BUILD THE COMBINED DATABASE FILTER
+// PURPOSE: Apply search, department and category together.
+// ============================================================
+
 const where = {
+  // SECURITY: Never include unpublished products.
   isPublished: true,
 
-  // Only add text filtering when a search term is provided.
+  // SECTION 1: OPTIONAL DEPARTMENT FILTER
+  // Example: LEATHER_GOODS
+  ...(department ? { department } : {}),
+
+  // SECTION 2: OPTIONAL CATEGORY FILTER
+  // Example: handbags
+  ...(category ? { categorySlug: category } : {}),
+
+  // SECTION 3: OPTIONAL TEXT SEARCH
+  // Match either the product name OR its description.
   ...(search
     ? {
         OR: [
