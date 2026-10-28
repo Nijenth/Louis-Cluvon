@@ -25,6 +25,9 @@
 // Import Express, the framework we use to build our API.
 import express from "express";
 
+// PRODUCT API IMPORT
+import productsRouter from "./routes/products.js";
+
 // ============================================================
 // SECTION 2: SERVER CONFIGURATION
 // ============================================================
@@ -61,6 +64,10 @@ app.get("/api/health", (_req, res) => {
     service: "louis-cluvon-api",
   });
 });
+
+// SECTION: REGISTER PRODUCT ENDPOINTS
+// All product routes begin with /api/products.
+app.use("/api/products", productsRouter);
 
 // ============================================================
 // SECTION 4: START SERVER
