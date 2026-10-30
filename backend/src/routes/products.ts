@@ -33,134 +33,134 @@ router.get("/", async (req, res) => {
   const limit = Number(req.query.limit ?? 12);
 
   // SECTION: READ AND VALIDATE THE PRODUCT SEARCH TERM
-// Example request: /api/products?search=keystone
-const searchParam = req.query.search;
+  // Example request: /api/products?search=keystone
+  const searchParam = req.query.search;
 
-// Reject arrays, objects, or excessively long search terms.
-if (
-  searchParam !== undefined &&
-  (typeof searchParam !== "string" || searchParam.length > 80)
-) {
-  res.status(400).json({
-    error: "Invalid search parameter",
-  });
-  return;
-}
+  // Reject arrays, objects, or excessively long search terms.
+  if (
+    searchParam !== undefined &&
+    (typeof searchParam !== "string" || searchParam.length > 80)
+  ) {
+    res.status(400).json({
+      error: "Invalid search parameter",
+    });
+    return;
+  }
 
-// Remove accidental spaces around the customer's search.
-const search = (searchParam ?? "").trim();
+  // Remove accidental spaces around the customer's search.
+  const search = (searchParam ?? "").trim();
 
-// ============================================================
-// SECTION: DEPARTMENT AND CATEGORY FILTERS
-// PURPOSE: Validate customer-selected catalog filters.
-// ============================================================
+  // ============================================================
+  // SECTION: DEPARTMENT AND CATEGORY FILTERS
+  // PURPOSE: Validate customer-selected catalog filters.
+  // ============================================================
 
-// SECTION 1: SUPPORTED DEPARTMENTS
-// These values correspond to our Department enum in schema.prisma.
-const allowedDepartments = [
-  "WOMEN",
-  "MEN",
-  "LEATHER_GOODS",
-  "FOOTWEAR_ACCESSORIES",
-] as const;
+  // SECTION 1: SUPPORTED DEPARTMENTS
+  // These values correspond to our Department enum in schema.prisma.
+  const allowedDepartments = [
+    "WOMEN",
+    "MEN",
+    "LEATHER_GOODS",
+    "FOOTWEAR_ACCESSORIES",
+  ] as const;
 
-// SECTION 2: READ DEPARTMENT FROM THE URL
-// Example: /api/products?department=LEATHER_GOODS
-const requestedDepartment = req.query.department;
+  // SECTION 2: READ DEPARTMENT FROM THE URL
+  // Example: /api/products?department=LEATHER_GOODS
+  const requestedDepartment = req.query.department;
 
-// Find the matching valid department.
-// If there is no match, department will be undefined.
-const department = allowedDepartments.find(
-  (value) => value === requestedDepartment,
-);
+  // Find the matching valid department.
+  // If there is no match, department will be undefined.
+  const department = allowedDepartments.find(
+    (value) => value === requestedDepartment,
+  );
 
-// Reject unsupported departments, including arrays or objects.
-if (requestedDepartment !== undefined && !department) {
-  res.status(400).json({
-    error: "Invalid department filter",
-  });
-  return;
-}
+  // Reject unsupported departments, including arrays or objects.
+  if (requestedDepartment !== undefined && !department) {
+    res.status(400).json({
+      error: "Invalid department filter",
+    });
+    return;
+  }
 
-// SECTION 3: READ CATEGORY FROM THE URL
-// Example: /api/products?category=handbags
-const requestedCategory = req.query.category;
+  // SECTION 3: READ CATEGORY FROM THE URL
+  // Example: /api/products?category=handbags
+  const requestedCategory = req.query.category;
 
-// Categories use lowercase URL-friendly slugs.
-// Reject unexpected types, excessively long values,
-// and invalid characters.
-if (
-  requestedCategory !== undefined &&
-  (typeof requestedCategory !== "string" ||
-    requestedCategory.length > 80 ||
-    !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(requestedCategory))
-) {
-  res.status(400).json({
-    error: "Invalid category filter",
-  });
-  return;
-}
+  // Categories use lowercase URL-friendly slugs.
+  // Reject unexpected types, excessively long values,
+  // and invalid characters.
+  if (
+    requestedCategory !== undefined &&
+    (typeof requestedCategory !== "string" ||
+      requestedCategory.length > 80 ||
+      !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(requestedCategory))
+  ) {
+    res.status(400).json({
+      error: "Invalid category filter",
+    });
+    return;
+  }
 
-const category =
-  typeof requestedCategory === "string"
-    ? requestedCategory
-    : undefined;
+  const category =
+    typeof requestedCategory === "string"
+      ? requestedCategory
+      : undefined;
 
-// ============================================================
-// SECTION: PRODUCT SORTING
-// ============================================================
-// ============================================================
-// SECTION: VALIDATE PRODUCT SORTING
-// PURPOSE: Allow alphabetical and starting-price sorting.
-// ============================================================
-// ============================================================
-// SECTION: READ SORTING PARAMETER
-// PURPOSE: Retrieve the customer's requested catalog sort order.
-// ============================================================
+  // ============================================================
+  // SECTION: PRODUCT SORTING
+  // ============================================================
+  // ============================================================
+  // SECTION: VALIDATE PRODUCT SORTING
+  // PURPOSE: Allow alphabetical and starting-price sorting.
+  // ============================================================
+  // ============================================================
+  // SECTION: READ SORTING PARAMETER
+  // PURPOSE: Retrieve the customer's requested catalog sort order.
+  // ============================================================
 
-// Example URL: /api/products?sort=price_asc
-// req.query.sort contains the value "price_asc".
-const requestedSort = req.query.sort;
+  // Example URL: /api/products?sort=price_asc
+  // req.query.sort contains the value "price_asc".
+  const requestedSort = req.query.sort;
 
-if (
-  requestedSort !== undefined &&
-  requestedSort !== "name_asc" &&
-  requestedSort !== "name_desc" &&
-  requestedSort !== "price_asc" &&
-  requestedSort !== "price_desc"
-) {
-  res.status(400).json({
-    error: "Invalid sort parameter",
-  });
-  return;
-}
+  if (
+    requestedSort !== undefined &&
+    requestedSort !== "name_asc" &&
+    requestedSort !== "name_desc" &&
+    requestedSort !== "price_asc" &&
+    requestedSort !== "price_desc"
+  ) {
+    res.status(400).json({
+      error: "Invalid sort parameter",
+    });
+    return;
+  }
 
-// SECTION 3: CHOOSE SORT DIRECTION
-// Default to alphabetical A-Z when no sort is specified.
-const nameDirection: "asc" | "desc" =
-  requestedSort === "name_desc" ? "desc" : "asc";
+  // SECTION 3: CHOOSE SORT DIRECTION
+  // Default to alphabetical A-Z when no sort is specified.
+  const nameDirection: "asc" | "desc" =
+    requestedSort === "name_desc" ? "desc" : "asc";
 
-// ============================================================
-// SECTION: BUILD THE COMBINED DATABASE FILTER
-// PURPOSE: Apply search, department and category together.
-// ============================================================
+  // ============================================================
+  // SECTION: BUILD THE COMBINED DATABASE FILTER
+  // PURPOSE: Apply search, department and category together.
+  // ============================================================
 
-const where = {
-  // SECURITY: Never include unpublished products.
-  isPublished: true,
+  const where = {
+    // SECURITY: Never include unpublished products.
+    isPublished: true,
 
-  // SECTION 1: OPTIONAL DEPARTMENT FILTER
-  // Example: LEATHER_GOODS
-  ...(department ? { department } : {}),
+    // SECTION 1: OPTIONAL DEPARTMENT FILTER
+    // Example: LEATHER_GOODS
+    ...(department ? { department } : {}),
 
-  // SECTION 2: OPTIONAL CATEGORY FILTER
-  // Example: handbags
-  ...(category ? { categorySlug: category } : {}),
+    // SECTION 2: OPTIONAL CATEGORY FILTER
+    // Example: handbags
+    ...(category ? { categorySlug: category } : {}),
 
-  // SECTION 3: OPTIONAL TEXT SEARCH
-  // Match either the product name OR its description.
-  ...(search
-    ? {
+    // SECTION 3: OPTIONAL TEXT SEARCH
+    // Match either the product name OR its description.
+    ...(search
+      ? {
         OR: [
           {
             name: {
@@ -176,8 +176,8 @@ const where = {
           },
         ],
       }
-    : {}),
-};
+      : {}),
+  };
 
   // SECTION 2: VALIDATE INPUT
   // Prevent invalid or excessively large database queries.
@@ -197,128 +197,128 @@ const where = {
 
   try {
     // ============================================================
-// SECTION: RETRIEVE SORTED PRODUCT CATALOG
-// PURPOSE: Apply filters, sorting and pagination in the database.
-// ============================================================
+    // SECTION: RETRIEVE SORTED PRODUCT CATALOG
+    // PURPOSE: Apply filters, sorting and pagination in the database.
+    // ============================================================
 
-// SECTION 1: DEFINE THE PRODUCT FIELDS WE NEED
-// This selection is shared by both sorting approaches.
-const catalogSelect = {
-  id: true,
-  name: true,
-  slug: true,
-  department: true,
-  categoryName: true,
-  isNew: true,
-  variants: {
-    select: {
-      priceAmount: true,
-      currency: true,
-      inventory: {
+    // SECTION 1: DEFINE THE PRODUCT FIELDS WE NEED
+    // This selection is shared by both sorting approaches.
+    const catalogSelect = {
+      id: true,
+      name: true,
+      slug: true,
+      department: true,
+      categoryName: true,
+      isNew: true,
+      variants: {
         select: {
-          onHand: true,
-          reserved: true,
+          priceAmount: true,
+          currency: true,
+          inventory: {
+            select: {
+              onHand: true,
+              reserved: true,
+            },
+          },
         },
       },
-    },
-  },
-} as const;
+    } as const;
 
-// SECTION 2: DETERMINE SORTING STRATEGY
-const sortByPrice =
-  requestedSort === "price_asc" ||
-  requestedSort === "price_desc";
+    // SECTION 2: DETERMINE SORTING STRATEGY
+    const sortByPrice =
+      requestedSort === "price_asc" ||
+      requestedSort === "price_desc";
 
-// Products without variants have no starting price.
-// For price sorting, exclude them from results and counts.
-const catalogWhere = sortByPrice
-  ? { ...where, variants: { some: {} } }
-  : where;
+    // Products without variants have no starting price.
+    // For price sorting, exclude them from results and counts.
+    const catalogWhere = sortByPrice
+      ? { ...where, variants: { some: {} } }
+      : where;
 
-// SECTION 3: FETCH THE REQUESTED PAGE
-async function fetchCatalogPage() {
-  // Standard alphabetical sorting.
-  if (!sortByPrice) {
-    return prisma.product.findMany({
-      where: catalogWhere,
-      orderBy: [
-        { name: nameDirection },
-        { slug: "asc" },
-      ],
-      skip: (page - 1) * limit,
-      take: limit,
-      select: catalogSelect,
-    });
-  }
+    // SECTION 3: FETCH THE REQUESTED PAGE
+    async function fetchCatalogPage() {
+      // Standard alphabetical sorting.
+      if (!sortByPrice) {
+        return prisma.product.findMany({
+          where: catalogWhere,
+          orderBy: [
+            { name: nameDirection },
+            { slug: "asc" },
+          ],
+          skip: (page - 1) * limit,
+          take: limit,
+          select: catalogSelect,
+        });
+      }
 
-  // SECTION 4: PRICE SORTING
-  // Find each product's minimum variant price.
-  // PostgreSQL sorts these groups BEFORE pagination.
-  const priceDirection: "asc" | "desc" =
-    requestedSort === "price_desc" ? "desc" : "asc";
+      // SECTION 4: PRICE SORTING
+      // Find each product's minimum variant price.
+      // PostgreSQL sorts these groups BEFORE pagination.
+      const priceDirection: "asc" | "desc" =
+        requestedSort === "price_desc" ? "desc" : "asc";
 
-  const rankedGroups = await prisma.productVariant.groupBy({
-    by: ["productId"],
+      const rankedGroups = await prisma.productVariant.groupBy({
+        by: ["productId"],
 
-    // Apply our existing search, department, category
-    // and publication filters to related products.
-    where: {
-      product: {
-        is: catalogWhere,
-      },
-    },
+        // Apply our existing search, department, category
+        // and publication filters to related products.
+        where: {
+          product: {
+            is: catalogWhere,
+          },
+        },
 
-    // MIN finds the cheapest variant of each product.
-    _min: {
-      priceAmount: true,
-    },
+        // MIN finds the cheapest variant of each product.
+        _min: {
+          priceAmount: true,
+        },
 
-    // Sort by the cheapest price.
-    // Product ID breaks ties consistently.
-    orderBy: [
-      { _min: { priceAmount: priceDirection } },
-      { productId: "asc" },
-    ],
+        // Sort by the cheapest price.
+        // Product ID breaks ties consistently.
+        orderBy: [
+          { _min: { priceAmount: priceDirection } },
+          { productId: "asc" },
+        ],
 
-    skip: (page - 1) * limit,
-    take: limit,
-  });
+        skip: (page - 1) * limit,
+        take: limit,
+      });
 
-  // SECTION 5: FETCH THE MATCHING PRODUCT DETAILS
-  const ids = rankedGroups.map((group) => group.productId);
+      // SECTION 5: FETCH THE MATCHING PRODUCT DETAILS
+      const ids = rankedGroups.map((group) => group.productId);
 
-  if (ids.length === 0) {
-    return [];
-  }
+      if (ids.length === 0) {
+        return [];
+      }
 
-  const records = await prisma.product.findMany({
-    where: {
-      ...catalogWhere,
-      id: { in: ids },
-    },
-    select: catalogSelect,
-  });
+      const records = await prisma.product.findMany({
+        where: {
+          ...catalogWhere,
+          id: { in: ids },
+        },
+        select: catalogSelect,
+      });
 
-  // SECTION 6: RESTORE THE PRICE SORTING ORDER
-  // An IN query does not guarantee the order of its IDs.
-  const recordsById = new Map(
-    records.map((product) => [product.id, product]),
-  );
+      // SECTION 6: RESTORE THE PRICE SORTING ORDER
+      // An IN query does not guarantee the order of its IDs.
+      const recordsById = new Map(
+        records.map((product) => [product.id, product]),
+      );
 
-  return ids.flatMap((id) => {
-    const product = recordsById.get(id);
-    return product ? [product] : [];
-  });
-}
+      return ids.flatMap((id) => {
+        const product = recordsById.get(id);
+        return product ? [product] : [];
+      });
+    }
 
-// SECTION 7: FETCH PAGE AND TOTAL COUNT
-// Count uses the same filters as the product query.
-const [products, total] = await Promise.all([
-  fetchCatalogPage(),
-  prisma.product.count({
-    where: catalogWhere,
-  }),
-]);
+    // SECTION 7: FETCH PAGE AND TOTAL COUNT
+    // Count uses the same filters as the product query.
+    const [products, total] = await Promise.all([
+      fetchCatalogPage(),
+      prisma.product.count({
+        where: catalogWhere,
+      }),
+    ]);
 
     // SECTION 4: TRANSFORM DATABASE RECORDS
     // Never return raw inventory quantities to customers.
@@ -347,9 +347,9 @@ const [products, total] = await Promise.all([
         // Amounts use integer currency minor units.
         priceFrom: cheapestVariant
           ? {
-              amount: cheapestVariant.priceAmount,
-              currency: cheapestVariant.currency,
-            }
+            amount: cheapestVariant.priceAmount,
+            currency: cheapestVariant.currency,
+          }
           : null,
 
         // Public boolean, never an exact stock count.
@@ -429,36 +429,36 @@ router.get("/:slug", async (req, res) => {
             },
           },
         },
-        
+
         // ============================================================
-// SECTION: LOAD RELATED PRODUCT IMAGES
-//
-// PURPOSE:
-// Retrieve image records belonging to the selected product.
-//
-// Prisma uses our Product.images relationship to find them.
-// ============================================================
+        // SECTION: LOAD RELATED PRODUCT IMAGES
+        //
+        // PURPOSE:
+        // Retrieve image records belonging to the selected product.
+        //
+        // Prisma uses our Product.images relationship to find them.
+        // ============================================================
 
-images: {
-  // SECTION 1: SORTING
-  // Show images in their intended gallery order.
-  // The ID provides consistent ordering when positions match.
-  orderBy: [
-    { position: "asc" },
-    { id: "asc" },
-  ],
+        images: {
+          // SECTION 1: SORTING
+          // Show images in their intended gallery order.
+          // The ID provides consistent ordering when positions match.
+          orderBy: [
+            { position: "asc" },
+            { id: "asc" },
+          ],
 
-  // SECTION 2: SELECT PUBLIC IMAGE FIELDS
-  // Only retrieve information the storefront needs.
-  select: {
-    id: true,          // Unique image identifier
-    role: true,        // FRONT, BACK, DETAIL, etc.
-    src: true,         // Image file URL or path
-    altText: true,     // Accessibility description
-    colourCode: true,  // Optional colour association
-    position: true,    // Image display order
-  },
-},
+          // SECTION 2: SELECT PUBLIC IMAGE FIELDS
+          // Only retrieve information the storefront needs.
+          select: {
+            id: true,          // Unique image identifier
+            role: true,        // FRONT, BACK, DETAIL, etc.
+            src: true,         // Image file URL or path
+            altText: true,     // Accessibility description
+            colourCode: true,  // Optional colour association
+            position: true,    // Image display order
+          },
+        },
 
       },
     });
@@ -476,7 +476,7 @@ images: {
       const available = Math.max(
         0,
         (variant.inventory?.onHand ?? 0) -
-          (variant.inventory?.reserved ?? 0),
+        (variant.inventory?.reserved ?? 0),
       );
 
       // Our development rule: 1-2 remaining = low stock.
@@ -517,26 +517,26 @@ images: {
       materials: product.materials,
       care: product.care,
       variants: publicVariants,
-       
-      // ============================================================
-// SECTION: PRODUCT IMAGE API RESPONSE
-//
-// PURPOSE:
-// Return image metadata to the React storefront.
-// Images are already sorted by our Prisma query.
-// ============================================================
 
-images: product.images.map((image) => ({
-  id: image.id,                // Image identifier
-  role: image.role,            // Image type
-  src: image.src,              // Where React loads the image
-  altText: image.altText,      // Description for screen readers
-  colourCode: image.colourCode,// Associated colour, if any
-  position: image.position,    // Gallery order
-})),
+      // ============================================================
+      // SECTION: PRODUCT IMAGE API RESPONSE
+      //
+      // PURPOSE:
+      // Return image metadata to the React storefront.
+      // Images are already sorted by our Prisma query.
+      // ============================================================
+
+      images: product.images.map((image) => ({
+        id: image.id,                // Image identifier
+        role: image.role,            // Image type
+        src: image.src,              // Where React loads the image
+        altText: image.altText,      // Description for screen readers
+        colourCode: image.colourCode,// Associated colour, if any
+        position: image.position,    // Gallery order
+      })),
 
     });
-    
+
   } catch (error) {
     // SECTION 8: HANDLE SERVER OR DATABASE FAILURES
     // Log the real error locally, but send a generic message.
