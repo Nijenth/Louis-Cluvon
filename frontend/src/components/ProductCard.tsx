@@ -12,6 +12,9 @@
 // SECTION 1: IMPORT OUR SHARED PRODUCT TYPE
 import type { Product } from "../types/product";
 
+// Link between pages without a full browser reload.
+import { Link } from "react-router";
+
 // SECTION 2: DEFINE THE COMPONENT'S PROPS
 // Props are information passed from a parent component.
 type ProductCardProps = {
@@ -44,7 +47,12 @@ export default function ProductCard({
       {product.isNew && <p>New Arrival</p>}
 
       {/* SECTION 4B: DISPLAY PRODUCT INFORMATION */}
-      <h3>{product.name}</h3>
+      {/* Open the selected product's detail page. */}
+      <h3>
+        <Link to={`/products/${encodeURIComponent(product.slug)}`}>
+          {product.name}
+        </Link>
+      </h3>
 
       <p>Category: {product.categoryName}</p>
 

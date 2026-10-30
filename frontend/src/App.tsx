@@ -15,6 +15,9 @@ import CollectionPage from "./pages/CollectionPage";
 // SECTION 3: Global application styles.
 import "./App.css";
 
+// Import the individual product details page.
+import ProductDetailPage from "./pages/ProductDetailPage";
+
 // SECTION 4: Route configuration.
 function App() {
   return (
@@ -30,6 +33,11 @@ function App() {
       <Route
         path="/collections"
         element={<CollectionPage />}
+      />
+
+      <Route
+        path="/products/:slug"
+        element={<ProductDetailPage />}
       />
 
     </Routes>
