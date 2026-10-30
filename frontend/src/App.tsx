@@ -9,6 +9,10 @@
 // SECTION 1: IMPORT REACT HOOKS
 import { useEffect, useState } from "react";
 
+// Newsletter and footer from the original Figma homepage.
+import HomeNewsletter from "./components/HomeNewsletter";
+import HomeFooter from "./components/HomeFooter";
+
 // SECTION 2: IMPORT HOMEPAGE COMPONENTS
 import HomeHero from "./components/HomeHero";
 import HomeCollections from "./components/HomeCollections";
@@ -126,6 +130,12 @@ function App() {
           </div>
         )}
       </section>
+
+            {/* PART 5: Newsletter */}
+            <HomeNewsletter />
+
+{/* PART 6: Footer */}
+<HomeFooter />
     </main>
   );
 }

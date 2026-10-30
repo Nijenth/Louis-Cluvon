@@ -1,0 +1,83 @@
+/* ============================================================
+   FILE: HomeFooter.css
+   PURPOSE: Footer styling based on our Figma design.
+   ============================================================ */
+
+/* SECTION 1: Main footer */
+.lc-footer {
+    min-height: 900px;
+    width: 100%;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+
+    padding: 105px 8% 40px;
+
+    background: #111111;
+    color: #ffffff;
+  }
+
+  /* SECTION 2: Information column layout */
+  .lc-footer__columns {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 48px;
+  }
+
+  /* SECTION 3: Column headings */
+  .lc-footer__column h2 {
+    margin: 0 0 36px;
+
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 26px;
+  }
+
+  /* SECTION 4: Information list */
+  .lc-footer__column ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .lc-footer__column li {
+    font-size: 15px;
+    line-height: 20px;
+  }
+
+  /* SECTION 5: Oversized Louis Cluvon wordmark */
+  .lc-footer__brand {
+    width: 100%;
+
+    font-size: clamp(36px, 11.8vw, 170px);
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.035em;
+
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  /* SECTION 6: Responsive footer */
+  @media (max-width: 720px) {
+    .lc-footer {
+      min-height: auto;
+      padding: 64px 24px 36px;
+      gap: 96px;
+    }
+
+    .lc-footer__columns {
+      flex-direction: column;
+      gap: 56px;
+    }
+
+    .lc-footer__brand {
+      font-size: clamp(28px, 8vw, 70px);
+    }
+  }
