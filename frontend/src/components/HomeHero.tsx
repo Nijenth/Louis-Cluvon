@@ -6,6 +6,7 @@
 
 import { useState } from "react";
 import "./HomeHero.css";
+import { Link } from "react-router";
 
 export default function HomeHero() {
   // Controls the temporary menu. Product/cart/account features come later.
@@ -77,13 +78,19 @@ export default function HomeHero() {
       {menuOpen && (
         <nav className="lc-hero__menu" id="lc-hero-menu" aria-label="Main menu">
           <a href="#top" onClick={() => setMenuOpen(false)}>Home</a>
-          <a href="#shop" onClick={() => setMenuOpen(false)}>Shop collection</a>
+          <Link
+  to="/collections"
+  onClick={() => setMenuOpen(false)}>
+         Shop collection
+        </Link>
         </nav>
       )}
 
       {/* Claude's original bottom-centered CTA and campaign tagline. */}
       <div className="lc-hero__bottom">
-        <a href="#shop" className="lc-hero__shop-button">Shop Now</a>
+      <Link to="/collections" className="lc-hero__shop-button">
+      Shop Now
+      </Link>
         <p className="lc-hero__tagline">Mark your path with Louis Cluvon</p>
       </div>
     </section>
