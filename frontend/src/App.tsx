@@ -8,27 +8,13 @@
 // SECTION 1: IMPORT REACT HOOKS
 import { useEffect, useState } from "react";
 
-// SECTION 2: DEFINE OUR PRODUCT DATA STRUCTURE
-// This matches the JSON returned by GET /api/products.
-type Product = {
-  name: string;
-  slug: string;
-  department: string;
-  categoryName: string;
-  isNew: boolean;
-  isAvailable: boolean;
+// SECTION: IMPORT THE PRODUCT GRID
+import ProductGrid from "./components/ProductGrid";
 
-  // A product can have no starting price.
-  priceFrom: {
-    amount: number;
-    currency: string;
-  } | null;
-};
+// SECTION: IMPORT SHARED TYPES
+import type { Product, CatalogResponse } from "./types/product";
 
-// SECTION 3: DEFINE OUR API RESPONSE STRUCTURE
-type CatalogResponse = {
-  data: Product[];
-};
+
 
 // SECTION 4: MAIN REACT COMPONENT
 function App() {
@@ -98,16 +84,6 @@ function App() {
 
   }, []);
 
-  // SECTION 6: FORMAT PRICES
-  // Our database stores USD prices in cents.
-  function formatPrice(price: Product["priceFrom"]) {
-    if (!price) return "Price unavailable";
-
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: price.currency,
-    }).format(price.amount / 100);
-  }
 
   // SECTION 7: DISPLAY THE STOREFRONT
   return (
@@ -133,23 +109,9 @@ function App() {
               <p>No products available.</p>
             )}
 
-            {products.map((product) => (
-              <article key={product.slug}>
-                <h3>{product.name}</h3>
-
-                <p>Category: {product.categoryName}</p>
-
-                <p>Price: {formatPrice(product.priceFrom)}</p>
-
-                <p>
-                  {product.isAvailable
-                    ? "Available"
-                    : "Out of stock"}
-                </p>
-
-                <hr />
-              </article>
-            ))}
+            {/* SECTION: RENDER REUSABLE PRODUCT CARDS */}
+            {/* SECTION: Display products using our reusable grid. */}
+          <ProductGrid products={products} />
           </div>
         )}
       </section>
