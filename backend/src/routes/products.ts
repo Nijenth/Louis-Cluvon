@@ -429,6 +429,37 @@ router.get("/:slug", async (req, res) => {
             },
           },
         },
+        
+        // ============================================================
+// SECTION: LOAD RELATED PRODUCT IMAGES
+//
+// PURPOSE:
+// Retrieve image records belonging to the selected product.
+//
+// Prisma uses our Product.images relationship to find them.
+// ============================================================
+
+images: {
+  // SECTION 1: SORTING
+  // Show images in their intended gallery order.
+  // The ID provides consistent ordering when positions match.
+  orderBy: [
+    { position: "asc" },
+    { id: "asc" },
+  ],
+
+  // SECTION 2: SELECT PUBLIC IMAGE FIELDS
+  // Only retrieve information the storefront needs.
+  select: {
+    id: true,          // Unique image identifier
+    role: true,        // FRONT, BACK, DETAIL, etc.
+    src: true,         // Image file URL or path
+    altText: true,     // Accessibility description
+    colourCode: true,  // Optional colour association
+    position: true,    // Image display order
+  },
+},
+
       },
     });
 
@@ -486,7 +517,26 @@ router.get("/:slug", async (req, res) => {
       materials: product.materials,
       care: product.care,
       variants: publicVariants,
+       
+      // ============================================================
+// SECTION: PRODUCT IMAGE API RESPONSE
+//
+// PURPOSE:
+// Return image metadata to the React storefront.
+// Images are already sorted by our Prisma query.
+// ============================================================
+
+images: product.images.map((image) => ({
+  id: image.id,                // Image identifier
+  role: image.role,            // Image type
+  src: image.src,              // Where React loads the image
+  altText: image.altText,      // Description for screen readers
+  colourCode: image.colourCode,// Associated colour, if any
+  position: image.position,    // Gallery order
+})),
+
     });
+    
   } catch (error) {
     // SECTION 8: HANDLE SERVER OR DATABASE FAILURES
     // Log the real error locally, but send a generic message.
