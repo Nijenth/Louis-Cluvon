@@ -108,22 +108,26 @@ const category =
 
 // ============================================================
 // SECTION: PRODUCT SORTING
-// PURPOSE: Control the display order of catalog products.
+// ============================================================
+// ============================================================
+// SECTION: VALIDATE PRODUCT SORTING
+// PURPOSE: Allow alphabetical and starting-price sorting.
+// ============================================================
+// ============================================================
+// SECTION: READ SORTING PARAMETER
+// PURPOSE: Retrieve the customer's requested catalog sort order.
 // ============================================================
 
-// SECTION 1: READ SORT OPTION
-// Examples:
-// /api/products?sort=name_asc
-// /api/products?sort=name_desc
+// Example URL: /api/products?sort=price_asc
+// req.query.sort contains the value "price_asc".
 const requestedSort = req.query.sort;
 
-// SECTION 2: VALIDATE SORT OPTION
-// Only two alphabetical options are supported in this stage.
-// Reject unknown values instead of silently ignoring them.
 if (
   requestedSort !== undefined &&
   requestedSort !== "name_asc" &&
-  requestedSort !== "name_desc"
+  requestedSort !== "name_desc" &&
+  requestedSort !== "price_asc" &&
+  requestedSort !== "price_desc"
 ) {
   res.status(400).json({
     error: "Invalid sort parameter",
@@ -192,48 +196,129 @@ const where = {
   }
 
   try {
-    // SECTION 3: RETRIEVE PRODUCTS FROM POSTGRESQL
-    // skip determines how many records to move past.
-    // take determines how many records to retrieve.
-    const [products, total] = await Promise.all([
-      prisma.product.findMany({
-        where,
-        orderBy: [
-          { name: nameDirection },
-          { slug: "asc" },
-        ],
-        skip: (page - 1) * limit,
-        take: limit,
+    // ============================================================
+// SECTION: RETRIEVE SORTED PRODUCT CATALOG
+// PURPOSE: Apply filters, sorting and pagination in the database.
+// ============================================================
+
+// SECTION 1: DEFINE THE PRODUCT FIELDS WE NEED
+// This selection is shared by both sorting approaches.
+const catalogSelect = {
+  id: true,
+  name: true,
+  slug: true,
+  department: true,
+  categoryName: true,
+  isNew: true,
+  variants: {
+    select: {
+      priceAmount: true,
+      currency: true,
+      inventory: {
         select: {
-          name: true,
-          slug: true,
-          department: true,
-          categoryName: true,
-          isNew: true,
-
-          // Variant prices determine the displayed starting price.
-          variants: {
-            select: {
-              priceAmount: true,
-              currency: true,
-
-              // Internal values are used only for availability.
-              inventory: {
-                select: {
-                  onHand: true,
-                  reserved: true,
-                },
-              },
-            },
-          },
+          onHand: true,
+          reserved: true,
         },
-      }),
+      },
+    },
+  },
+} as const;
 
-      // Count all published products, not only this page.
-      prisma.product.count({
-        where,
-      }),
-    ]);
+// SECTION 2: DETERMINE SORTING STRATEGY
+const sortByPrice =
+  requestedSort === "price_asc" ||
+  requestedSort === "price_desc";
+
+// Products without variants have no starting price.
+// For price sorting, exclude them from results and counts.
+const catalogWhere = sortByPrice
+  ? { ...where, variants: { some: {} } }
+  : where;
+
+// SECTION 3: FETCH THE REQUESTED PAGE
+async function fetchCatalogPage() {
+  // Standard alphabetical sorting.
+  if (!sortByPrice) {
+    return prisma.product.findMany({
+      where: catalogWhere,
+      orderBy: [
+        { name: nameDirection },
+        { slug: "asc" },
+      ],
+      skip: (page - 1) * limit,
+      take: limit,
+      select: catalogSelect,
+    });
+  }
+
+  // SECTION 4: PRICE SORTING
+  // Find each product's minimum variant price.
+  // PostgreSQL sorts these groups BEFORE pagination.
+  const priceDirection: "asc" | "desc" =
+    requestedSort === "price_desc" ? "desc" : "asc";
+
+  const rankedGroups = await prisma.productVariant.groupBy({
+    by: ["productId"],
+
+    // Apply our existing search, department, category
+    // and publication filters to related products.
+    where: {
+      product: {
+        is: catalogWhere,
+      },
+    },
+
+    // MIN finds the cheapest variant of each product.
+    _min: {
+      priceAmount: true,
+    },
+
+    // Sort by the cheapest price.
+    // Product ID breaks ties consistently.
+    orderBy: [
+      { _min: { priceAmount: priceDirection } },
+      { productId: "asc" },
+    ],
+
+    skip: (page - 1) * limit,
+    take: limit,
+  });
+
+  // SECTION 5: FETCH THE MATCHING PRODUCT DETAILS
+  const ids = rankedGroups.map((group) => group.productId);
+
+  if (ids.length === 0) {
+    return [];
+  }
+
+  const records = await prisma.product.findMany({
+    where: {
+      ...catalogWhere,
+      id: { in: ids },
+    },
+    select: catalogSelect,
+  });
+
+  // SECTION 6: RESTORE THE PRICE SORTING ORDER
+  // An IN query does not guarantee the order of its IDs.
+  const recordsById = new Map(
+    records.map((product) => [product.id, product]),
+  );
+
+  return ids.flatMap((id) => {
+    const product = recordsById.get(id);
+    return product ? [product] : [];
+  });
+}
+
+// SECTION 7: FETCH PAGE AND TOTAL COUNT
+// Count uses the same filters as the product query.
+const [products, total] = await Promise.all([
+  fetchCatalogPage(),
+  prisma.product.count({
+    where: catalogWhere,
+  }),
+]);
 
     // SECTION 4: TRANSFORM DATABASE RECORDS
     // Never return raw inventory quantities to customers.
