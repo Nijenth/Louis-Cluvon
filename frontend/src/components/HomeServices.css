@@ -1,0 +1,86 @@
+/* ============================================================
+   FILE: frontend/src/components/HomeServices.css
+   PURPOSE: Implement the Services section measurements
+   from the original Louis Cluvon Figma design.
+   ============================================================ */
+
+/* SECTION 1: Main background and spacing */
+.lc-services {
+    width: 100%;
+    min-height: 620px;
+    padding: 56px 0 76px;
+  
+    background: rgba(23, 23, 23, 0.2);
+    color: #111;
+    text-align: center;
+  }
+  
+  /* SECTION 2: Centered section heading */
+  .lc-services__heading {
+    margin: 0 0 65px;
+  
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 18px;
+  }
+  
+  /* SECTION 3: Three-column desktop layout */
+  .lc-services__grid {
+    width: min(1240px, calc(100% - 48px));
+    margin: 0 auto;
+  
+    display: grid;
+    grid-template-columns: repeat(3, 312px);
+    justify-content: space-between;
+    gap: 28px;
+  }
+  
+  /* SECTION 4: Individual service card */
+  .lc-services__card {
+    min-width: 0;
+  }
+  
+  /* SECTION 5: Original Figma image proportions */
+  .lc-services__image {
+    display: block;
+    width: 100%;
+    aspect-ratio: 312 / 316;
+    height: auto;
+  
+    object-fit: cover;
+    border-radius: 20px;
+  }
+  
+  /* SECTION 6: Service title */
+  .lc-services__title {
+    margin: 23px 0 0;
+  
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 18px;
+  }
+  
+  /* SECTION 7: Responsive tablets */
+  @media (max-width: 1100px) {
+    .lc-services__grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 24px;
+    }
+  }
+  
+  /* SECTION 8: Responsive mobile */
+  @media (max-width: 720px) {
+    .lc-services {
+      padding: 48px 0;
+    }
+  
+    .lc-services__heading {
+      margin-bottom: 36px;
+    }
+  
+    .lc-services__grid {
+      grid-template-columns: 1fr;
+      max-width: 360px;
+      gap: 48px;
+    }
+  }
