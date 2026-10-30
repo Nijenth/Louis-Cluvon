@@ -272,4 +272,138 @@ test("returns the correct products across pages", async () => {
   expect(page1.pagination.total).toBe(full.pagination.total);
 });
 
+// ----------------------------------------------------------
+// TEST 8: DEPARTMENT FILTERING
+//
+// PURPOSE:
+// Verify that requesting LEATHER_GOODS returns only
+// products belonging to that department.
+//
+// This test reads data without modifying PostgreSQL.
+// ----------------------------------------------------------
+test("filters products by department", async () => {
+
+  // SECTION 1: Request leather goods from Express.
+  const response = await fetch(
+    `${API_URL}/api/products?department=LEATHER_GOODS`
+  );
+
+  // SECTION 2: The request should succeed.
+  expect(response.status).toBe(200);
+
+  // SECTION 3: Define the response fields needed.
+  const body = (await response.json()) as {
+    data: Array<{
+      name: string;
+      department: string;
+    }>;
+  };
+
+  // SECTION 4: Require at least one matching product.
+  expect(body.data.length).toBeGreaterThan(0);
+
+  // SECTION 5: Check every returned product.
+  // every() returns true only if ALL products match.
+  const allLeatherGoods = body.data.every(
+    (product) => product.department === "LEATHER_GOODS"
+  );
+
+  // SECTION 6: Verify that no other department appears.
+  expect(allLeatherGoods).toBe(true);
+});
+
+// ============================================================
+// TEST 9: KEYSTONE BAG PRODUCT DETAILS
+//
+// PURPOSE:
+// Verify that our API returns the Keystone Bag,
+// including its 16 product variants.
+// ============================================================
+
+test("returns Keystone Bag details and variants", async () => {
+
+  // SECTION 1: Request the product from our Express API.
+  const response = await fetch(
+    `${API_URL}/api/products/keystone-bag`
+  );
+
+  // SECTION 2: Confirm the request succeeded.
+  expect(response.status).toBe(200);
+
+  // SECTION 3: Read the product information.
+  const product = await response.json();
+
+  // SECTION 4: Verify the correct product was returned.
+  expect(product.name).toBe("Keystone Bag");
+  expect(product.slug).toBe("keystone-bag");
+
+  // SECTION 5: Verify all 16 variants are present.
+  expect(product.variants).toHaveLength(16);
+
+  // SECTION 6: Verify internal inventory isn't exposed.
+  for (const variant of product.variants) {
+    expect(variant).not.toHaveProperty("inventory");
+  }
+});
+
+// ============================================================
+// TEST 10: PRODUCT IMAGE RESPONSE
+//
+// PURPOSE:
+// Verify that our API returns an images array.
+//
+// The array may be empty because we haven't added
+// actual product image records yet.
+// ============================================================
+
+test("returns a product images array", async () => {
+
+  // SECTION 1: Request the Keystone Bag.
+  const response = await fetch(
+    `${API_URL}/api/products/keystone-bag`
+  );
+
+  // SECTION 2: Confirm the request succeeded.
+  expect(response.status).toBe(200);
+
+  // SECTION 3: Read the product response.
+  const product = await response.json();
+
+  // SECTION 4: Verify that images is an array.
+  expect(Array.isArray(product.images)).toBe(true);
+
+  // SECTION 5: Verify each image has public metadata.
+  // This will also work when we add real images later.
+  for (const image of product.images) {
+    expect(image).toHaveProperty("src");
+    expect(image).toHaveProperty("role");
+    expect(image).toHaveProperty("altText");
+  }
+});
+
+// ============================================================
+// TEST 11: PRODUCT NOT FOUND
+//
+// PURPOSE:
+// Verify that requesting a nonexistent product returns
+// HTTP 404 instead of crashing our backend.
+// ============================================================
+
+test("returns HTTP 404 for a nonexistent product", async () => {
+
+  // SECTION 1: Request a product that doesn't exist.
+  const response = await fetch(
+    `${API_URL}/api/products/nonexistent-test-product-99999`
+  );
+
+  // SECTION 2: Confirm Express returns HTTP 404.
+  expect(response.status).toBe(404);
+
+  // SECTION 3: Read the error response.
+  const body = await response.json();
+
+  // SECTION 4: Verify our public error message.
+  expect(body.error).toBe("Product not found");
+});
+
 });
