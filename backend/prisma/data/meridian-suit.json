@@ -1,0 +1,304 @@
+{
+  "_note": "MOCK DATA for design only. Proposed catalogue, prices and stock, not approved for production. Shapes follow the LOUIS CLUVON Product Data Contract v0.2. Image URLs are production paths; see asset-manifest.json.",
+  "contractVersion": "0.2",
+  "id": "prd_007",
+  "slug": "meridian-suit",
+  "sku": "LC01-M-SUI-007",
+  "name": "Meridian Suit",
+  "department": "MEN",
+  "category": {
+    "slug": "suits",
+    "name": "Suit"
+  },
+  "collection": {
+    "slug": "collection-01",
+    "name": "After the Rain"
+  },
+  "isNew": false,
+  "featuredRank": 7,
+  "price": {
+    "min": 520000,
+    "max": 520000,
+    "currency": "USD"
+  },
+  "availability": "IN_STOCK",
+  "swatches": [
+    {
+      "code": "CST",
+      "name": "Charcoal Chalk-Stripe",
+      "hex": "#4A4A4A",
+      "families": [
+        "CST"
+      ],
+      "soldOut": false
+    },
+    {
+      "code": "NOI",
+      "name": "Noir",
+      "hex": "#111111",
+      "families": [
+        "NOI"
+      ],
+      "soldOut": false
+    }
+  ],
+  "images": {
+    "front": null,
+    "back": null
+  },
+  "description": "Double-breasted six-by-two with peak lapels and a softer Arch Shoulder; flat-front trousers with side adjusters. Sold as a set.",
+  "materials": [
+    "Wool flannel",
+    "Pavement jacquard silk lining",
+    "Corozo Horizon buttons"
+  ],
+  "care": [
+    "Dry clean only",
+    "Steam to refresh; never iron directly on the face",
+    "Store on a shaped hanger"
+  ],
+  "options": [
+    {
+      "code": "COLOUR",
+      "label": "Colour",
+      "values": [
+        {
+          "code": "CST",
+          "label": "Charcoal Chalk-Stripe",
+          "hex": "#4A4A4A",
+          "families": [
+            "CST"
+          ]
+        },
+        {
+          "code": "NOI",
+          "label": "Noir",
+          "hex": "#111111",
+          "families": [
+            "NOI"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "SIZE",
+      "label": "Size",
+      "system": "IT",
+      "values": [
+        {
+          "code": "44",
+          "label": "44"
+        },
+        {
+          "code": "46",
+          "label": "46"
+        },
+        {
+          "code": "48",
+          "label": "48"
+        },
+        {
+          "code": "50",
+          "label": "50"
+        },
+        {
+          "code": "52",
+          "label": "52"
+        },
+        {
+          "code": "54",
+          "label": "54"
+        },
+        {
+          "code": "56",
+          "label": "56"
+        }
+      ]
+    }
+  ],
+  "variants": [
+    {
+      "id": "var_007_CST_44",
+      "sku": "LC01-M-SUI-007-CST-44",
+      "options": {
+        "COLOUR": "CST",
+        "SIZE": "44"
+      },
+      "price": {
+        "amount": 520000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_007_CST_46",
+      "sku": "LC01-M-SUI-007-CST-46",
+      "options": {
+        "COLOUR": "CST",
+        "SIZE": "46"
+      },
+      "price": {
+        "amount": 520000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_007_CST_48",
+      "sku": "LC01-M-SUI-007-CST-48",
+      "options": {
+        "COLOUR": "CST",
+        "SIZE": "48"
+      },
+      "price": {
+        "amount": 520000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_007_CST_50",
+      "sku": "LC01-M-SUI-007-CST-50",
+      "options": {
+        "COLOUR": "CST",
+        "SIZE": "50"
+      },
+      "price": {
+        "amount": 520000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_007_CST_52",
+      "sku": "LC01-M-SUI-007-CST-52",
+      "options": {
+        "COLOUR": "CST",
+        "SIZE": "52"
+      },
+      "price": {
+        "amount": 520000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_007_CST_54",
+      "sku": "LC01-M-SUI-007-CST-54",
+      "options": {
+        "COLOUR": "CST",
+        "SIZE": "54"
+      },
+      "price": {
+        "amount": 520000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_007_CST_56",
+      "sku": "LC01-M-SUI-007-CST-56",
+      "options": {
+        "COLOUR": "CST",
+        "SIZE": "56"
+      },
+      "price": {
+        "amount": 520000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_007_NOI_44",
+      "sku": "LC01-M-SUI-007-NOI-44",
+      "options": {
+        "COLOUR": "NOI",
+        "SIZE": "44"
+      },
+      "price": {
+        "amount": 520000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_007_NOI_46",
+      "sku": "LC01-M-SUI-007-NOI-46",
+      "options": {
+        "COLOUR": "NOI",
+        "SIZE": "46"
+      },
+      "price": {
+        "amount": 520000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_007_NOI_48",
+      "sku": "LC01-M-SUI-007-NOI-48",
+      "options": {
+        "COLOUR": "NOI",
+        "SIZE": "48"
+      },
+      "price": {
+        "amount": 520000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_007_NOI_50",
+      "sku": "LC01-M-SUI-007-NOI-50",
+      "options": {
+        "COLOUR": "NOI",
+        "SIZE": "50"
+      },
+      "price": {
+        "amount": 520000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_007_NOI_52",
+      "sku": "LC01-M-SUI-007-NOI-52",
+      "options": {
+        "COLOUR": "NOI",
+        "SIZE": "52"
+      },
+      "price": {
+        "amount": 520000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_007_NOI_54",
+      "sku": "LC01-M-SUI-007-NOI-54",
+      "options": {
+        "COLOUR": "NOI",
+        "SIZE": "54"
+      },
+      "price": {
+        "amount": 520000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_007_NOI_56",
+      "sku": "LC01-M-SUI-007-NOI-56",
+      "options": {
+        "COLOUR": "NOI",
+        "SIZE": "56"
+      },
+      "price": {
+        "amount": 520000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    }
+  ],
+  "gallery": []
+}

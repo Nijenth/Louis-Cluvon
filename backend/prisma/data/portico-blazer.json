@@ -1,0 +1,412 @@
+{
+  "_note": "MOCK DATA for design only. Proposed catalogue, prices and stock, not approved for production. Shapes follow the LOUIS CLUVON Product Data Contract v0.2. Image URLs are production paths; see asset-manifest.json.",
+  "contractVersion": "0.2",
+  "id": "prd_001",
+  "slug": "portico-blazer",
+  "sku": "LC01-W-BLZ-001",
+  "name": "Portico Blazer",
+  "department": "WOMEN",
+  "category": {
+    "slug": "blazers",
+    "name": "Blazer"
+  },
+  "collection": {
+    "slug": "collection-01",
+    "name": "After the Rain"
+  },
+  "isNew": true,
+  "featuredRank": 1,
+  "price": {
+    "min": 345000,
+    "max": 345000,
+    "currency": "USD"
+  },
+  "availability": "IN_STOCK",
+  "swatches": [
+    {
+      "code": "NOI",
+      "name": "Noir",
+      "hex": "#111111",
+      "families": [
+        "NOI"
+      ],
+      "soldOut": false
+    },
+    {
+      "code": "ROS",
+      "name": "Dusk Rose",
+      "hex": "#C48A8F",
+      "families": [
+        "ROS"
+      ],
+      "soldOut": false
+    },
+    {
+      "code": "APR",
+      "name": "Apricot",
+      "hex": "#E39A73",
+      "families": [
+        "APR"
+      ],
+      "soldOut": false
+    }
+  ],
+  "images": {
+    "front": null,
+    "back": null
+  },
+  "description": "Single-breasted, one Horizon button, sharp Arch Shoulder, Cluvon Line down the back. A long, slightly oversized blazer that holds its shape on its own and drapes when open.",
+  "materials": [
+    "Wool grain de poudre",
+    "Pavement jacquard silk lining",
+    "Corozo Horizon button"
+  ],
+  "care": [
+    "Dry clean only",
+    "Steam to refresh; never iron directly on the face",
+    "Store on a shaped hanger"
+  ],
+  "options": [
+    {
+      "code": "COLOUR",
+      "label": "Colour",
+      "values": [
+        {
+          "code": "NOI",
+          "label": "Noir",
+          "hex": "#111111",
+          "families": [
+            "NOI"
+          ]
+        },
+        {
+          "code": "ROS",
+          "label": "Dusk Rose",
+          "hex": "#C48A8F",
+          "families": [
+            "ROS"
+          ]
+        },
+        {
+          "code": "APR",
+          "label": "Apricot",
+          "hex": "#E39A73",
+          "families": [
+            "APR"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "SIZE",
+      "label": "Size",
+      "system": "FR",
+      "values": [
+        {
+          "code": "34",
+          "label": "34"
+        },
+        {
+          "code": "36",
+          "label": "36"
+        },
+        {
+          "code": "38",
+          "label": "38"
+        },
+        {
+          "code": "40",
+          "label": "40"
+        },
+        {
+          "code": "42",
+          "label": "42"
+        },
+        {
+          "code": "44",
+          "label": "44"
+        },
+        {
+          "code": "46",
+          "label": "46"
+        }
+      ]
+    }
+  ],
+  "variants": [
+    {
+      "id": "var_001_NOI_34",
+      "sku": "LC01-W-BLZ-001-NOI-34",
+      "options": {
+        "COLOUR": "NOI",
+        "SIZE": "34"
+      },
+      "price": {
+        "amount": 345000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_001_NOI_36",
+      "sku": "LC01-W-BLZ-001-NOI-36",
+      "options": {
+        "COLOUR": "NOI",
+        "SIZE": "36"
+      },
+      "price": {
+        "amount": 345000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_001_NOI_38",
+      "sku": "LC01-W-BLZ-001-NOI-38",
+      "options": {
+        "COLOUR": "NOI",
+        "SIZE": "38"
+      },
+      "price": {
+        "amount": 345000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_001_NOI_40",
+      "sku": "LC01-W-BLZ-001-NOI-40",
+      "options": {
+        "COLOUR": "NOI",
+        "SIZE": "40"
+      },
+      "price": {
+        "amount": 345000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_001_NOI_42",
+      "sku": "LC01-W-BLZ-001-NOI-42",
+      "options": {
+        "COLOUR": "NOI",
+        "SIZE": "42"
+      },
+      "price": {
+        "amount": 345000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_001_NOI_44",
+      "sku": "LC01-W-BLZ-001-NOI-44",
+      "options": {
+        "COLOUR": "NOI",
+        "SIZE": "44"
+      },
+      "price": {
+        "amount": 345000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_001_NOI_46",
+      "sku": "LC01-W-BLZ-001-NOI-46",
+      "options": {
+        "COLOUR": "NOI",
+        "SIZE": "46"
+      },
+      "price": {
+        "amount": 345000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_001_ROS_34",
+      "sku": "LC01-W-BLZ-001-ROS-34",
+      "options": {
+        "COLOUR": "ROS",
+        "SIZE": "34"
+      },
+      "price": {
+        "amount": 345000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_001_ROS_36",
+      "sku": "LC01-W-BLZ-001-ROS-36",
+      "options": {
+        "COLOUR": "ROS",
+        "SIZE": "36"
+      },
+      "price": {
+        "amount": 345000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_001_ROS_38",
+      "sku": "LC01-W-BLZ-001-ROS-38",
+      "options": {
+        "COLOUR": "ROS",
+        "SIZE": "38"
+      },
+      "price": {
+        "amount": 345000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_001_ROS_40",
+      "sku": "LC01-W-BLZ-001-ROS-40",
+      "options": {
+        "COLOUR": "ROS",
+        "SIZE": "40"
+      },
+      "price": {
+        "amount": 345000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_001_ROS_42",
+      "sku": "LC01-W-BLZ-001-ROS-42",
+      "options": {
+        "COLOUR": "ROS",
+        "SIZE": "42"
+      },
+      "price": {
+        "amount": 345000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_001_ROS_44",
+      "sku": "LC01-W-BLZ-001-ROS-44",
+      "options": {
+        "COLOUR": "ROS",
+        "SIZE": "44"
+      },
+      "price": {
+        "amount": 345000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_001_ROS_46",
+      "sku": "LC01-W-BLZ-001-ROS-46",
+      "options": {
+        "COLOUR": "ROS",
+        "SIZE": "46"
+      },
+      "price": {
+        "amount": 345000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_001_APR_34",
+      "sku": "LC01-W-BLZ-001-APR-34",
+      "options": {
+        "COLOUR": "APR",
+        "SIZE": "34"
+      },
+      "price": {
+        "amount": 345000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_001_APR_36",
+      "sku": "LC01-W-BLZ-001-APR-36",
+      "options": {
+        "COLOUR": "APR",
+        "SIZE": "36"
+      },
+      "price": {
+        "amount": 345000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_001_APR_38",
+      "sku": "LC01-W-BLZ-001-APR-38",
+      "options": {
+        "COLOUR": "APR",
+        "SIZE": "38"
+      },
+      "price": {
+        "amount": 345000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_001_APR_40",
+      "sku": "LC01-W-BLZ-001-APR-40",
+      "options": {
+        "COLOUR": "APR",
+        "SIZE": "40"
+      },
+      "price": {
+        "amount": 345000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_001_APR_42",
+      "sku": "LC01-W-BLZ-001-APR-42",
+      "options": {
+        "COLOUR": "APR",
+        "SIZE": "42"
+      },
+      "price": {
+        "amount": 345000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_001_APR_44",
+      "sku": "LC01-W-BLZ-001-APR-44",
+      "options": {
+        "COLOUR": "APR",
+        "SIZE": "44"
+      },
+      "price": {
+        "amount": 345000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    },
+    {
+      "id": "var_001_APR_46",
+      "sku": "LC01-W-BLZ-001-APR-46",
+      "options": {
+        "COLOUR": "APR",
+        "SIZE": "46"
+      },
+      "price": {
+        "amount": 345000,
+        "currency": "USD"
+      },
+      "availability": "IN_STOCK"
+    }
+  ],
+  "gallery": []
+}

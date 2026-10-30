@@ -1,164 +1,237 @@
 
 /**
- * FILE: prisma/seed.ts
- * PURPOSE: Import the fictional Keystone Bag catalog into PostgreSQL.
+ * FILE: backend/prisma/seed.ts
+ * PURPOSE: Import Louis Cluvon's fictional development catalog.
  *
- * Re-running this script updates product/variant details without
- * duplicating records or resetting existing inventory.
+ * SAFETY:
+ * - Existing products and variants are updated, not duplicated.
+ * - Existing inventory quantities are preserved.
+ * - New products start unpublished.
+ * - New inventory quantities are SIMULATED, not real stock.
  */
 
-// SECTION 1: IMPORTS
+// SECTION 1: IMPORT DEPENDENCIES
 import "dotenv/config";
 import { readFileSync } from "node:fs";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client.js";
 
-// SECTION 2: DEFINE THE EXPECTED JSON STRUCTURE
+// SECTION 2: DEFINE THE SOURCE DATA STRUCTURE
 type Availability = "IN_STOCK" | "LOW_STOCK" | "SOLD_OUT";
 
-type BagData = {
+type Department =
+  | "WOMEN"
+  | "MEN"
+  | "LEATHER_GOODS"
+  | "FOOTWEAR_ACCESSORIES";
+
+type CatalogProduct = {
   slug: string;
   sku: string;
   name: string;
-  department: "LEATHER_GOODS";
   description: string;
+  department: Department;
   category: { slug: string; name: string };
   collection: { slug: string; name: string };
   isNew: boolean;
   featuredRank: number;
   materials: string[];
   care: string[];
+
   variants: {
     sku: string;
-    options: {
-      COLOUR: string;
-      SIZE: string;
-      FINISH: string;
+    options: Record<string, string>;
+    price: {
+      amount: number;
+      currency: string;
     };
-    price: { amount: number; currency: string };
     availability: Availability;
   }[];
 };
 
-// SECTION 3: READ THE SOURCE FILE
-// import.meta.url resolves the data folder relative to this script.
-const file = new URL("./data/keystone-bag.json", import.meta.url);
-const data = JSON.parse(readFileSync(file, "utf8")) as BagData;
+// SECTION 3: LIST OUR PRODUCT DATA FILES
+// Add future catalog files here.
+const productFiles = [
+  "keystone-bag.json",
+  "portico-blazer.json",
+  "meridian-suit.json",
+];
 
-// SECTION 4: DATABASE CONNECTION
-// Never place passwords directly in source code.
+// SECTION 4: CONFIGURE THE DATABASE CONNECTION
 const connectionString = process.env.DATABASE_URL;
 
 if (!connectionString) {
-  throw new Error("DATABASE_URL is missing from .env");
+  throw new Error("DATABASE_URL is missing from backend/.env");
 }
 
 const adapter = new PrismaPg({ connectionString });
 const prisma = new PrismaClient({ adapter });
 
-// SECTION 5: DEMONSTRATION INVENTORY
-// These are invented LOCAL DEVELOPMENT quantities.
-// Claude's availability labels do not provide actual stock counts.
+// SECTION 5: DEFINE SIMULATED STARTING INVENTORY
+// These values are ONLY for local development.
 const demoStock: Record<Availability, number> = {
   IN_STOCK: 10,
   LOW_STOCK: 2,
   SOLD_OUT: 0,
 };
 
-// SECTION 6: SEED THE PRODUCT
-async function main() {
-  // Validate important source data before writing anything.
-  const uniqueSkus = new Set(data.variants.map((v) => v.sku));
+// SECTION 6: LOAD AND VALIDATE ONE JSON FILE
+function loadProduct(filename: string): CatalogProduct {
+  const path = new URL(`./data/${filename}`, import.meta.url);
 
+  const data = JSON.parse(
+    readFileSync(path, "utf8"),
+  ) as CatalogProduct;
+
+  // Protect against empty, malformed or incomplete seed data.
   if (
-    data.slug !== "keystone-bag" ||
-    data.variants.length !== 16 ||
-    uniqueSkus.size !== 16
+    !data.slug ||
+    !data.sku ||
+    !data.name ||
+    !data.category?.slug ||
+    !data.collection?.slug ||
+    !Array.isArray(data.variants) ||
+    data.variants.length === 0
   ) {
-    throw new Error("Unexpected Keystone Bag seed data.");
+    throw new Error(`Invalid product data in ${filename}`);
   }
 
-  // Upsert means UPDATE an existing record or INSERT a new one.
-  const product = await prisma.product.upsert({
-    where: { slug: data.slug },
-    update: {
-      name: data.name,
-      description: data.description,
-      department: data.department,
-      categorySlug: data.category.slug,
-      categoryName: data.category.name,
-      collectionSlug: data.collection.slug,
-      collectionName: data.collection.name,
-      featuredRank: data.featuredRank,
-      isNew: data.isNew,
-      materials: data.materials,
-      care: data.care,
-    },
-    create: {
-      slug: data.slug,
-      sku: data.sku,
-      name: data.name,
-      description: data.description,
-      department: data.department,
-      categorySlug: data.category.slug,
-      categoryName: data.category.name,
-      collectionSlug: data.collection.slug,
-      collectionName: data.collection.name,
-      featuredRank: data.featuredRank,
-      isNew: data.isNew,
-      isPublished: false,
-      materials: data.materials,
-      care: data.care,
-    },
-  });
+  // Every variant must have a distinct SKU.
+  const skus = data.variants.map((variant) => variant.sku);
 
-  console.log(`Product saved: ${product.name}`);
+  if (new Set(skus).size !== skus.length) {
+    throw new Error(`Duplicate variant SKU in ${filename}`);
+  }
 
-  // SECTION 7: CREATE OR UPDATE THE 16 VARIANTS
+  // Prices must be valid integer minor-unit amounts.
   for (const variant of data.variants) {
-    await prisma.productVariant.upsert({
-      where: { sku: variant.sku },
-
-      // Existing variants retain their current inventory.
-      update: {
-        options: variant.options,
-        priceAmount: variant.price.amount,
-        currency: variant.price.currency,
-      },
-
-      // New variants get one initial inventory record.
-      create: {
-        sku: variant.sku,
-        product: { connect: { id: product.id } },
-        options: variant.options,
-        priceAmount: variant.price.amount,
-        currency: variant.price.currency,
-        inventory: {
-          create: {
-            onHand: demoStock[variant.availability],
-            reserved: 0,
-          },
-        },
-      },
-    });
+    if (
+      !variant.sku ||
+      !variant.options ||
+      !Number.isSafeInteger(variant.price?.amount) ||
+      variant.price.amount < 0 ||
+      variant.price.currency !== "USD" ||
+      !Object.hasOwn(demoStock, variant.availability)
+    ) {
+      throw new Error(`Invalid variant in ${filename}`);
+    }
   }
 
-  // SECTION 8: VERIFY THE IMPORT
-  const count = await prisma.productVariant.count({
-    where: { productId: product.id },
-  });
-
-  console.log(`Variants in database: ${count}`);
-  console.log("Keystone Bag seed completed successfully!");
+  return data;
 }
 
-// SECTION 9: RUN AND CLEAN UP
+// SECTION 7: INSERT OR UPDATE ONE PRODUCT
+async function seedProduct(data: CatalogProduct) {
+  // A transaction keeps each product import consistent.
+  await prisma.$transaction(async (tx) => {
+    const product = await tx.product.upsert({
+      where: { slug: data.slug },
+
+      // Update product information, but preserve publication status.
+      update: {
+        name: data.name,
+        description: data.description,
+        department: data.department,
+        categorySlug: data.category.slug,
+        categoryName: data.category.name,
+        collectionSlug: data.collection.slug,
+        collectionName: data.collection.name,
+        isNew: data.isNew,
+        featuredRank: data.featuredRank,
+        materials: data.materials,
+        care: data.care,
+      },
+
+      // Newly imported products begin as unpublished drafts.
+      create: {
+        slug: data.slug,
+        sku: data.sku,
+        name: data.name,
+        description: data.description,
+        department: data.department,
+        categorySlug: data.category.slug,
+        categoryName: data.category.name,
+        collectionSlug: data.collection.slug,
+        collectionName: data.collection.name,
+        isNew: data.isNew,
+        featuredRank: data.featuredRank,
+        isPublished: false,
+        materials: data.materials,
+        care: data.care,
+      },
+    });
+
+    // SECTION 8: IMPORT EACH PURCHASABLE VARIANT
+    for (const variant of data.variants) {
+      await tx.productVariant.upsert({
+        where: { sku: variant.sku },
+
+        // Preserve inventory on existing records.
+        update: {
+          options: variant.options,
+          priceAmount: variant.price.amount,
+          currency: variant.price.currency,
+        },
+
+        // Create inventory only when the variant is new.
+        create: {
+          sku: variant.sku,
+          productId: product.id,
+          options: variant.options,
+          priceAmount: variant.price.amount,
+          currency: variant.price.currency,
+          inventory: {
+            create: {
+              onHand: demoStock[variant.availability],
+              reserved: 0,
+            },
+          },
+        },
+      });
+    }
+  });
+
+  console.log(
+    `Saved: ${data.name} (${data.variants.length} variants)`,
+  );
+}
+
+// SECTION 9: EXECUTE THE FULL CATALOG IMPORT
+async function main() {
+  // Validate every product before writing anything.
+  const products = productFiles.map(loadProduct);
+
+  // Check that SKUs are unique across all three source files.
+  const allVariantSkus = products.flatMap((product) =>
+    product.variants.map((variant) => variant.sku),
+  );
+
+  if (new Set(allVariantSkus).size !== allVariantSkus.length) {
+    throw new Error("Duplicate variant SKUs across catalog files");
+  }
+
+  for (const product of products) {
+    await seedProduct(product);
+  }
+
+  // SECTION 10: VERIFY OUR DATABASE RECORD COUNTS
+  const productCount = await prisma.product.count();
+  const variantCount = await prisma.productVariant.count();
+  const inventoryCount = await prisma.inventory.count();
+
+  console.log("Products in database:", productCount);
+  console.log("Variants in database:", variantCount);
+  console.log("Inventory records:", inventoryCount);
+  console.log("Catalog seeding completed!");
+}
+
+// SECTION 11: ERROR HANDLING AND CLEANUP
 main()
   .catch((error) => {
-    console.error("Database seeding failed:", error);
+    console.error("Catalog seeding failed:", error);
     process.exitCode = 1;
   })
   .finally(async () => {
-    // Close database connections even if seeding fails.
+    // Always release database connections.
     await prisma.$disconnect();
   });
