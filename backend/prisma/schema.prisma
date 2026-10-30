@@ -61,6 +61,9 @@ model Product {
   // One product can have MANY variants.
   variants ProductVariant[]
 
+  /// One product may have multiple gallery images.
+  images ProductImage[]
+
   // Automatically managed timestamps.
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -115,4 +118,64 @@ model Inventory {
   reserved Int @default(0)
 
   updatedAt DateTime @updatedAt
+}
+
+/// ============================================================
+/// SECTION 5: PRODUCT IMAGE ROLES
+/// PURPOSE: Identify which gallery position an image serves.
+/// ============================================================
+
+enum ProductImageRole {
+  FRONT
+  BACK
+  SIDE
+  INSIDE
+  DETAIL
+  EDITORIAL
+}
+
+/// ============================================================
+/// SECTION 6: PRODUCT IMAGE DATABASE MODEL
+/// PURPOSE: Store product image metadata and file locations.
+///
+/// IMPORTANT:
+/// PostgreSQL stores image references, not the actual image files.
+/// ============================================================
+
+model ProductImage {
+  /// SECTION 1: UNIQUE IDENTIFIER
+  /// Every image record receives a unique ID.
+  id String @id @default(cuid())
+
+  /// SECTION 2: PRODUCT RELATIONSHIP
+  /// productId is a foreign key connecting this image to Product.
+  /// Cascade means related image records are deleted if the
+  /// parent product is deleted.
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  /// SECTION 3: IMAGE INFORMATION
+  /// Role identifies FRONT, BACK, DETAIL, etc.
+  /// src is the file path or URL used by the frontend.
+  /// altText describes the image for accessibility.
+  role    ProductImageRole
+  src     String
+  altText String
+
+  /// SECTION 4: OPTIONAL COLOUR ASSOCIATION
+  /// Example: "NOI" means the image belongs to Noir.
+  /// Null means the image is not tied to a specific colour.
+  colourCode String?
+
+  /// SECTION 5: DISPLAY ORDER
+  /// Lower values appear before higher values in galleries.
+  position Int @default(0)
+
+  /// SECTION 6: TIMESTAMPS
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  /// SECTION 7: DATABASE INDEX
+  /// Helps query product images by colour and display order.
+  @@index([productId, colourCode, position])
 }
