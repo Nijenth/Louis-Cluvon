@@ -2,45 +2,79 @@
 // FILE: frontend/src/pages/ProductDetailPage.tsx
 //
 // PURPOSE:
-// Fetch and display one product using its URL slug.
+// Load one product from Express and let the customer select
+// an actual PostgreSQL product variant.
 // ============================================================
 
-// SECTION 1: Imports.
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
+import "./ProductDetailPage.css";
 
-// SECTION 2: Define the product information we need initially.
-// We'll expand this when implementing product variants and images.
+
+
+// SECTION 2: Define one database product variant.
+type ProductVariant = {
+  sku: string;
+
+// Products can have different option names.
+// Example: Bags have SIZE, COLOUR, FINISH.
+// Suits may only have SIZE and COLOUR.
+options: Record<string, string>;
+
+  price: {
+    amount: number;
+    currency: string;
+  };
+
+  availability: string;
+};
+
+// SECTION 3: Define the complete product.
 type ProductDetail = {
   name: string;
   slug: string;
   description?: string | null;
-  variants?: unknown[];
+  variants: ProductVariant[];
   images?: unknown[];
 };
 
-// SECTION 3: Main component.
+// SECTION 4: Format price from currency minor units.
+function formatPrice(price: ProductVariant["price"]): string {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: price.currency,
+  }).format(price.amount / 100);
+}
+
+// ============================================================
+// SECTION 5: PRODUCT DETAIL PAGE
+// ============================================================
+
 export default function ProductDetailPage() {
-  // Read the slug from the browser URL.
-  // Example: /products/keystone-bag
-  // slug = "keystone-bag"
+  // Read the selected product slug from the browser URL.
   const { slug } = useParams<{ slug: string }>();
 
-  // Store the product returned by Express.
+  // Store product information fetched from Express.
   const [product, setProduct] = useState<ProductDetail | null>(null);
 
-  // Track loading and error states.
+  // Store the selected variant's SKU.
+  const [selectedSku, setSelectedSku] = useState<string | null>(null);
+
+  // Track the request status.
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // SECTION 4: Fetch the selected product.
+  // ==========================================================
+  // SECTION 6: LOAD PRODUCT DATA
+  // ==========================================================
+
   useEffect(() => {
     const controller = new AbortController();
 
-    // Reset the page when the slug changes.
     setLoading(true);
     setError(null);
     setProduct(null);
+    setSelectedSku(null);
 
     async function loadProduct() {
       try {
@@ -48,7 +82,7 @@ export default function ProductDetailPage() {
           throw new Error("Product slug is missing");
         }
 
-        // Request one product from our existing Express API.
+        // Fetch the selected product from Express.
         const response = await fetch(
           `/api/products/${encodeURIComponent(slug)}`,
           { signal: controller.signal }
@@ -62,10 +96,10 @@ export default function ProductDetailPage() {
           );
         }
 
-        // Read the JSON without assuming its exact structure.
+        // Parse the API response.
         const payload: unknown = await response.json();
 
-        // Support either a direct product object or { data: product }.
+        // Accept either { data: product } or a direct object.
         const item: unknown =
           typeof payload === "object" &&
           payload !== null &&
@@ -73,17 +107,27 @@ export default function ProductDetailPage() {
             ? payload.data
             : payload;
 
-        // Check the essential field before using the result.
+        // Check essential fields before accessing them.
         if (
           typeof item !== "object" ||
           item === null ||
           !("name" in item) ||
-          typeof item.name !== "string"
+          typeof item.name !== "string" ||
+          !("slug" in item) ||
+          typeof item.slug !== "string" ||
+          !("variants" in item) ||
+          !Array.isArray(item.variants)
         ) {
           throw new Error("Invalid product details received");
         }
 
-        setProduct(item as ProductDetail);
+        const details = item as ProductDetail;
+
+        // Save the product.
+        setProduct(details);
+
+        // Initially select the first available variant record.
+        setSelectedSku(details.variants[0]?.sku ?? null);
 
       } catch (err) {
         if (controller.signal.aborted) return;
@@ -101,10 +145,70 @@ export default function ProductDetailPage() {
 
     void loadProduct();
 
+    // Cancel an obsolete request if the route changes.
     return () => controller.abort();
   }, [slug]);
 
-  // SECTION 5: Render the product page.
+  // ==========================================================
+  // SECTION 7: IDENTIFY THE SELECTED VARIANT
+  // ==========================================================
+
+  const selectedVariant =
+    product?.variants.find(
+      (variant) => variant.sku === selectedSku
+    ) ?? null;
+
+    // ============================================================
+// SECTION: DISCOVER AVAILABLE PRODUCT OPTIONS
+//
+// PURPOSE:
+// Build a list of option names from actual database variants.
+//
+// Example:
+// Keystone Bag -> ["SIZE", "COLOUR", "FINISH"]
+// Meridian Suit -> ["SIZE", "COLOUR"]
+// ============================================================
+
+const optionKeys = product
+? Array.from(
+    new Set(
+      product.variants.flatMap((variant) =>
+        Object.keys(variant.options)
+      )
+    )
+  )
+: [];
+
+  // ==========================================================
+  // SECTION 8: HANDLE OPTION SELECTIONS
+  // ==========================================================
+
+  // Option names are dynamically supplied by the API.
+function selectOption(key: string, value: string) {
+    if (!product || !selectedVariant) return;
+
+    // Find a real database variant matching the new option
+    // while preserving the other selected options.
+    const matchingVariant = product.variants.find((variant) =>
+      variant.options[key] === value &&
+      optionKeys.every(
+        (otherKey) =>
+          otherKey === key ||
+          variant.options[otherKey] ===
+            selectedVariant.options[otherKey]
+      )
+    );
+
+    // Change selection only when the combination exists.
+    if (matchingVariant) {
+      setSelectedSku(matchingVariant.sku);
+    }
+  }
+
+  // ==========================================================
+  // SECTION 9: RENDER THE PRODUCT PAGE
+  // ==========================================================
+
   return (
     <main className="catalog-preview">
       <Link to="/collections">← Back to Collection</Link>
@@ -114,18 +218,84 @@ export default function ProductDetailPage() {
       {error && <p role="alert">{error}</p>}
 
       {!loading && !error && product && (
-        <article>
+        <article className="lc-product-detail">
           <h1>{product.name}</h1>
 
           <p>{product.description ?? "No description available."}</p>
 
-          <p>
-            Variants: {product.variants?.length ?? 0}
-          </p>
+          <p>Total variants: {product.variants.length}</p>
 
-          <p>
-            Product images: {product.images?.length ?? 0}
-          </p>
+          {/* Generate an option group for each backend option. */}
+          {selectedVariant && optionKeys.map((key) => {
+            // Find all distinct values for this option.
+            const values = [
+              ...new Set(
+                product.variants.map(
+                  (variant) => variant.options[key]
+                )
+              ),
+            ];
+
+            return (
+              <fieldset className="lc-variant-group" key={key}>
+                <legend>{key}</legend>
+
+                <div className="lc-variant-options">
+                  {values.map((value) => {
+                    const isSelected =
+                      selectedVariant.options[key] === value;
+
+                    // Check whether this option is compatible
+                    // with the other currently selected values.
+                    const isCompatible = product.variants.some(
+                      (variant) =>
+                        variant.options[key] === value &&
+                        optionKeys.every(
+                          (otherKey) =>
+                            otherKey === key ||
+                            variant.options[otherKey] ===
+                              selectedVariant.options[otherKey]
+                        )
+                    );
+
+                    return (
+                      <button
+                        key={value}
+                        type="button"
+                        className="lc-variant-button"
+                        aria-pressed={isSelected}
+                        disabled={!isCompatible}
+                        onClick={() => selectOption(key, value)}
+                      >
+                        {value}
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            );
+          })}
+
+          {/* Price comes from the selected database variant. */}
+          {selectedVariant ? (
+            <section className="lc-variant-summary">
+              <h2>Selected Configuration</h2>
+
+              <p>SKU: {selectedVariant.sku}</p>
+
+              <p>
+                Price: {formatPrice(selectedVariant.price)}
+              </p>
+
+              <p>
+                Availability: {selectedVariant.availability}
+              </p>
+            </section>
+          ) : (
+            <p>No product variants available.</p>
+          )}
+
+          <p>Product images: {product.images?.length ?? 0}</p>
         </article>
       )}
     </main>
