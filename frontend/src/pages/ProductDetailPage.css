@@ -8,24 +8,24 @@
    .lc-product-detail {
     padding: 24px 0;
   }
-  
+
   .lc-variant-group {
     margin: 24px 0;
     padding: 0;
     border: none;
   }
-  
+
   .lc-variant-group legend {
     margin-bottom: 12px;
     font-weight: 700;
   }
-  
+
   .lc-variant-options {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
   }
-  
+
   .lc-variant-button {
     padding: 10px 18px;
     border: 1px solid #777;
@@ -34,18 +34,18 @@
     color: #111;
     cursor: pointer;
   }
-  
+
   .lc-variant-button[aria-pressed="true"] {
     background: #111;
     color: #fff;
     border-color: #111;
   }
-  
+
   .lc-variant-button:disabled {
     opacity: 0.35;
     cursor: not-allowed;
   }
-  
+
   .lc-variant-summary {
     margin-top: 32px;
     padding-top: 20px;
