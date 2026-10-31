@@ -9,6 +9,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import "./ProductDetailPage.css";
+import ProductGallery, { type ProductImage, } from "../components/ProductGallery";
 
 
 
@@ -16,10 +17,10 @@ import "./ProductDetailPage.css";
 type ProductVariant = {
   sku: string;
 
-// Products can have different option names.
-// Example: Bags have SIZE, COLOUR, FINISH.
-// Suits may only have SIZE and COLOUR.
-options: Record<string, string>;
+  // Products can have different option names.
+  // Example: Bags have SIZE, COLOUR, FINISH.
+  // Suits may only have SIZE and COLOUR.
+  options: Record<string, string>;
 
   price: {
     amount: number;
@@ -35,7 +36,9 @@ type ProductDetail = {
   slug: string;
   description?: string | null;
   variants: ProductVariant[];
-  images?: unknown[];
+  // Express always returns an array of image records.
+  // Products without images receive an empty array [].
+  images: ProductImage[];
 };
 
 // SECTION 4: Format price from currency minor units.
@@ -102,8 +105,8 @@ export default function ProductDetailPage() {
         // Accept either { data: product } or a direct object.
         const item: unknown =
           typeof payload === "object" &&
-          payload !== null &&
-          "data" in payload
+            payload !== null &&
+            "data" in payload
             ? payload.data
             : payload;
 
@@ -158,33 +161,33 @@ export default function ProductDetailPage() {
       (variant) => variant.sku === selectedSku
     ) ?? null;
 
-    // ============================================================
-// SECTION: DISCOVER AVAILABLE PRODUCT OPTIONS
-//
-// PURPOSE:
-// Build a list of option names from actual database variants.
-//
-// Example:
-// Keystone Bag -> ["SIZE", "COLOUR", "FINISH"]
-// Meridian Suit -> ["SIZE", "COLOUR"]
-// ============================================================
+  // ============================================================
+  // SECTION: DISCOVER AVAILABLE PRODUCT OPTIONS
+  //
+  // PURPOSE:
+  // Build a list of option names from actual database variants.
+  //
+  // Example:
+  // Keystone Bag -> ["SIZE", "COLOUR", "FINISH"]
+  // Meridian Suit -> ["SIZE", "COLOUR"]
+  // ============================================================
 
-const optionKeys = product
-? Array.from(
-    new Set(
-      product.variants.flatMap((variant) =>
-        Object.keys(variant.options)
+  const optionKeys = product
+    ? Array.from(
+      new Set(
+        product.variants.flatMap((variant) =>
+          Object.keys(variant.options)
+        )
       )
     )
-  )
-: [];
+    : [];
 
   // ==========================================================
   // SECTION 8: HANDLE OPTION SELECTIONS
   // ==========================================================
 
   // Option names are dynamically supplied by the API.
-function selectOption(key: string, value: string) {
+  function selectOption(key: string, value: string) {
     if (!product || !selectedVariant) return;
 
     // Find a real database variant matching the new option
@@ -195,7 +198,7 @@ function selectOption(key: string, value: string) {
         (otherKey) =>
           otherKey === key ||
           variant.options[otherKey] ===
-            selectedVariant.options[otherKey]
+          selectedVariant.options[otherKey]
       )
     );
 
@@ -219,83 +222,89 @@ function selectOption(key: string, value: string) {
 
       {!loading && !error && product && (
         <article className="lc-product-detail">
-          <h1>{product.name}</h1>
+          {/* LEFT COLUMN: Product images from Express API */}
+          <ProductGallery images={product.images} />
 
-          <p>{product.description ?? "No description available."}</p>
+          {/* RIGHT COLUMN: Product information and variant options */}
+          <div className="lc-product-info">
+            <h1>{product.name}</h1>
 
-          <p>Total variants: {product.variants.length}</p>
+            <p>{product.description ?? "No description available."}</p>
 
-          {/* Generate an option group for each backend option. */}
-          {selectedVariant && optionKeys.map((key) => {
-            // Find all distinct values for this option.
-            const values = [
-              ...new Set(
-                product.variants.map(
-                  (variant) => variant.options[key]
-                )
-              ),
-            ];
+            <p>Total variants: {product.variants.length}</p>
 
-            return (
-              <fieldset className="lc-variant-group" key={key}>
-                <legend>{key}</legend>
+            {/* Generate an option group for each backend option. */}
+            {selectedVariant && optionKeys.map((key) => {
+              // Find all distinct values for this option.
+              const values = [
+                ...new Set(
+                  product.variants.map(
+                    (variant) => variant.options[key]
+                  )
+                ),
+              ];
 
-                <div className="lc-variant-options">
-                  {values.map((value) => {
-                    const isSelected =
-                      selectedVariant.options[key] === value;
+              return (
+                <fieldset className="lc-variant-group" key={key}>
+                  <legend>{key}</legend>
 
-                    // Check whether this option is compatible
-                    // with the other currently selected values.
-                    const isCompatible = product.variants.some(
-                      (variant) =>
-                        variant.options[key] === value &&
-                        optionKeys.every(
-                          (otherKey) =>
-                            otherKey === key ||
-                            variant.options[otherKey] ===
+                  <div className="lc-variant-options">
+                    {values.map((value) => {
+                      const isSelected =
+                        selectedVariant.options[key] === value;
+
+                      // Check whether this option is compatible
+                      // with the other currently selected values.
+                      const isCompatible = product.variants.some(
+                        (variant) =>
+                          variant.options[key] === value &&
+                          optionKeys.every(
+                            (otherKey) =>
+                              otherKey === key ||
+                              variant.options[otherKey] ===
                               selectedVariant.options[otherKey]
-                        )
-                    );
+                          )
+                      );
 
-                    return (
-                      <button
-                        key={value}
-                        type="button"
-                        className="lc-variant-button"
-                        aria-pressed={isSelected}
-                        disabled={!isCompatible}
-                        onClick={() => selectOption(key, value)}
-                      >
-                        {value}
-                      </button>
-                    );
-                  })}
-                </div>
-              </fieldset>
-            );
-          })}
+                      return (
+                        <button
+                          key={value}
+                          type="button"
+                          className="lc-variant-button"
+                          aria-pressed={isSelected}
+                          disabled={!isCompatible}
+                          onClick={() => selectOption(key, value)}
+                        >
+                          {value}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+              );
+            })}
 
-          {/* Price comes from the selected database variant. */}
-          {selectedVariant ? (
-            <section className="lc-variant-summary">
-              <h2>Selected Configuration</h2>
+            {/* Price comes from the selected database variant. */}
+            {selectedVariant ? (
+              <section className="lc-variant-summary">
+                <h2>Selected Configuration</h2>
 
-              <p>SKU: {selectedVariant.sku}</p>
+                <p>SKU: {selectedVariant.sku}</p>
 
-              <p>
-                Price: {formatPrice(selectedVariant.price)}
-              </p>
+                <p>
+                  Price: {formatPrice(selectedVariant.price)}
+                </p>
 
-              <p>
-                Availability: {selectedVariant.availability}
-              </p>
-            </section>
-          ) : (
-            <p>No product variants available.</p>
-          )}
+                <p>
+                  Availability: {selectedVariant.availability}
+                </p>
+              </section>
+            ) : (
+              <p>No product variants available.</p>
+            )}
 
-          <p>Product images: {product.images?.length ?? 0}</p>
+            {/* End of product information column */}
+          </div>
         </article>
       )}
     </main>
