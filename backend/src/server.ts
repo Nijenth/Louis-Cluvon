@@ -28,6 +28,9 @@ import express from "express";
 // PRODUCT API IMPORT
 import productsRouter from "./routes/products.js";
 
+import cookieParser from "cookie-parser";
+import cartRouter from "./routes/cart.js";
+
 // ============================================================
 // SECTION 2: SERVER CONFIGURATION
 // ============================================================
@@ -35,6 +38,11 @@ import productsRouter from "./routes/products.js";
 // Create an Express application instance.
 // We'll register routes and middleware on this object.
 const app = express();
+
+// SECTION: REQUEST PARSING
+// Read JSON request bodies and guest-cart cookies.
+app.use(express.json({ limit: "16kb" }));
+app.use(cookieParser());
 
 // Read PORT from the environment, or use 3001 by default.
 // Number() converts an environment variable from text to a number.
@@ -69,6 +77,8 @@ app.get("/api/health", (_req, res) => {
 // All product routes begin with /api/products.
 app.use("/api/products", productsRouter);
 
+// SECTION: REGISTER SHOPPING CART ENDPOINTS
+app.use("/api/cart", cartRouter);
 // ============================================================
 // SECTION 4: START SERVER
 // ============================================================

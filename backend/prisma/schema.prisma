@@ -98,6 +98,9 @@ model ProductVariant {
   // Each variant can have one inventory record.
   inventory Inventory?
 
+  // One product variant can appear in multiple shopping carts.
+  cartItems CartItem[]
+
   @@index([productId])
 }
 
@@ -178,4 +181,70 @@ model ProductImage {
   /// SECTION 7: DATABASE INDEX
   /// Helps query product images by colour and display order.
   @@index([productId, colourCode, position])
+}
+
+/// ============================================================
+/// SECTION 7: SHOPPING CART
+///
+/// PURPOSE:
+/// Store a guest customer's shopping bag.
+///
+/// SECURITY:
+/// guestTokenHash stores the SHA-256 hash of a random secret
+/// token. The original secret will be held in an HttpOnly cookie
+/// when we implement the cart API.
+///
+/// A cart expires so abandoned guest carts can be cleaned up.
+/// ============================================================
+
+model Cart {
+  // Internal database identifier.
+  id String @id @default(cuid())
+
+  // Hash of the secret used to identify the guest's cart.
+  // Never store the raw bearer token here.
+  guestTokenHash String @unique @db.VarChar(64)
+
+  // Expiration time assigned by the backend.
+  expiresAt DateTime
+
+  // One cart can contain multiple items.
+  items CartItem[]
+
+  // Automatically managed timestamps.
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Helps find expired carts for cleanup.
+  @@index([expiresAt])
+}
+
+/// ============================================================
+/// SECTION 8: SHOPPING CART ITEM
+///
+/// PURPOSE:
+/// Connect a cart to a real product variant.
+/// ============================================================
+
+model CartItem {
+  // Unique cart item identifier.
+  id String @id @default(cuid())
+
+  // The shopping cart that owns this item.
+  cartId String
+  cart Cart @relation(fields: [cartId], references: [id], onDelete: Cascade)
+
+  // The exact product variant being purchased.
+  variantId String
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  // Customer's requested quantity.
+  // The API will validate that it is a positive integer.
+  quantity Int @default(1)
+
+  // Prevent duplicate rows for the same variant in one cart.
+  @@unique([cartId, variantId])
+
+  // Helps find cart items referencing a variant.
+  @@index([variantId])
 }

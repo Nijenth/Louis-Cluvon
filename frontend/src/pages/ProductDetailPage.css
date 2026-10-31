@@ -83,3 +83,136 @@
     position: static;
   }
 }
+
+/* ==========================================================
+   PURCHASE PANEL — PRODUCT NAME, PRICE AND AVAILABILITY
+   Based on the desktop/mobile product-detail references.
+   ========================================================== */
+
+.lc-product-info h1 {
+  margin: 0 0 16px;
+  font-size: 44px;
+  font-weight: 400;
+  line-height: 52px;
+}
+
+.lc-product-purchase-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+
+.lc-product-price {
+  margin: 0;
+  font-size: 20px;
+  color: #111111;
+}
+
+.lc-product-availability {
+  margin: 0;
+  font-size: 13px;
+  color: #4a4a4a;
+}
+
+/* Mobile typography from the 390px design reference. */
+@media (max-width: 767px) {
+  .lc-product-info h1 {
+    font-size: 32px;
+    line-height: 40px;
+  }
+
+  .lc-product-price {
+    font-size: 18px;
+  }
+}
+
+/* ==========================================================
+   SECTION: BACKEND-DRIVEN COLOUR SWATCHES
+   ========================================================== */
+
+/* Keep the colour circle and its label together. */
+.lc-colour-option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+
+/* Render the hexadecimal colour supplied by the API. */
+.lc-colour-dot {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+}
+
+/* Keep dark swatches visible on a selected dark button. */
+.lc-colour-option[aria-pressed="true"] .lc-colour-dot {
+  box-shadow: 0 0 0 1px #ffffff;
+}
+
+/* ==========================================================
+   PRODUCT IMAGE REFERENCE NOTICE
+   ========================================================== */
+
+.lc-image-reference-note {
+  margin: 16px 0;
+  padding: 10px 14px;
+
+  border-left: 2px solid #999999;
+
+  color: #555555;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* ==========================================================
+   SECTION: ADD TO BAG BUTTON
+   ========================================================== */
+
+   .lc-add-to-bag {
+    width: 100%;
+    min-height: 52px;
+    margin-top: 24px;
+    padding: 14px 24px;
+
+    background: #111111;
+    color: #ffffff;
+    border: 1px solid #111111;
+
+    font-size: 13px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .lc-add-to-bag:hover:not(:disabled) {
+    background: #333333;
+  }
+
+  .lc-add-to-bag:focus-visible {
+    outline: 2px solid #111111;
+    outline-offset: 3px;
+  }
+
+  .lc-add-to-bag:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .lc-bag-message {
+    margin-top: 12px;
+    font-size: 13px;
+  }
+
+  .lc-bag-message--success {
+    color: #286344;
+  }
+
+  .lc-bag-message--error {
+    color: #9a3030;
+  }

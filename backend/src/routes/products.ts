@@ -13,6 +13,8 @@
 // SECTION 1: IMPORTS
 import { Router } from "express";
 import { prisma } from "../db/prisma.js";
+// Customer-facing names and colours for product options.
+import { PRODUCT_OPTION_METADATA } from "../catalog/optionMetadata.js";
 
 // SECTION 2: CREATE THE PRODUCT ROUTER
 const router = Router();
@@ -498,6 +500,70 @@ router.get("/:slug", async (req, res) => {
       };
     });
 
+    // ==========================================================
+    // SECTION: BUILD PRODUCT OPTION METADATA
+    //
+    // PURPOSE:
+    // Discover the option codes and available values from the
+    // actual product variants, then add customer-friendly labels.
+    //
+    // This works for products with different option combinations.
+    // ==========================================================
+
+    // Map example:
+    // "COLOUR" -> Set("IVO", "NOI", "ROS", "TAB")
+    // "SIZE"   -> Set("S", "M")
+    const optionValueMap = new Map<string, Set<string>>();
+
+    // SECTION 1: Examine every variant belonging to this product.
+    for (const variant of product.variants) {
+      const rawOptions = variant.options;
+
+      // Prisma's Json type can contain many JSON structures.
+      // Our catalogue requires an object containing string values.
+      if (
+        rawOptions === null ||
+        typeof rawOptions !== "object" ||
+        Array.isArray(rawOptions)
+      ) {
+        throw new Error(`Invalid options for variant ${variant.sku}`);
+      }
+
+      // SECTION 2: Collect option values without duplicates.
+      for (const [code, value] of Object.entries(rawOptions)) {
+        if (typeof value !== "string") {
+          throw new Error(`Invalid option ${code} for ${variant.sku}`);
+        }
+
+        const values = optionValueMap.get(code) ?? new Set<string>();
+
+        values.add(value);
+        optionValueMap.set(code, values);
+      }
+    }
+
+    // SECTION 3: Convert collected codes into public metadata.
+    const publicOptions = Array.from(
+      optionValueMap,
+      ([code, values]) => ({
+        code,
+
+        // Example: "FINISH" becomes "Hardware".
+        label: PRODUCT_OPTION_METADATA[code]?.label ?? code,
+
+        values: Array.from(values, (valueCode) => {
+          const metadata =
+            PRODUCT_OPTION_METADATA[code]?.values[valueCode];
+
+          return {
+            code: valueCode,
+            label: metadata?.label ?? valueCode,
+            hex: metadata?.hex ?? null,
+          };
+        }),
+      }),
+    );
+
     // SECTION 7: SEND JSON TO THE FRONTEND
     res.status(200).json({
       name: product.name,
@@ -513,9 +579,13 @@ router.get("/:slug", async (req, res) => {
         slug: product.collectionSlug,
         name: product.collectionName,
       },
-      isNew: product.isNew,
       materials: product.materials,
       care: product.care,
+
+      // Customer-facing options generated from this product's variants.
+      options: publicOptions,
+
+      // Keep the existing purchasable variants unchanged.
       variants: publicVariants,
 
       // ============================================================

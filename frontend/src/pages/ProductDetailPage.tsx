@@ -28,6 +28,7 @@ type ProductVariant = {
   };
 
   availability: string;
+
 };
 
 // SECTION 3: Define the complete product.
@@ -39,6 +40,30 @@ type ProductDetail = {
   // Express always returns an array of image records.
   // Products without images receive an empty array [].
   images: ProductImage[];
+  options: ProductOptionGroup[];
+};
+
+// ==========================================================
+// SECTION: PRODUCT OPTION API TYPES
+//
+// PURPOSE:
+// Describe the option metadata received from Express.
+// ==========================================================
+
+// SECTION 1: One selectable value.
+// Example: Ivory, code IVO, hex #F2EDE4.
+type ProductOptionValue = {
+  code: string;
+  label: string;
+  hex: string | null;
+};
+
+// SECTION 2: One option group.
+// Example: COLOUR with Ivory, Noir, Dusk Rose, Tabac.
+type ProductOptionGroup = {
+  code: string;
+  label: string;
+  values: ProductOptionValue[];
 };
 
 // SECTION 4: Format price from currency minor units.
@@ -62,6 +87,20 @@ export default function ProductDetailPage() {
 
   // Store the selected variant's SKU.
   const [selectedSku, setSelectedSku] = useState<string | null>(null);
+
+  // ==========================================================
+  // SECTION: ADD TO BAG REQUEST STATE
+  //
+  // PURPOSE:
+  // Track the API request and display feedback to the customer.
+  // ==========================================================
+
+  const [isAddingToBag, setIsAddingToBag] = useState(false);
+
+  const [bagMessage, setBagMessage] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
 
   // Track the request status.
   const [loading, setLoading] = useState(true);
@@ -207,6 +246,74 @@ export default function ProductDetailPage() {
       setSelectedSku(matchingVariant.sku);
     }
   }
+  // ==========================================================
+  // SECTION: ADD SELECTED PRODUCT TO SHOPPING BAG
+  //
+  // PURPOSE:
+  // Send the currently selected variant SKU to our Express API.
+  //
+  // The backend validates inventory and determines the price.
+  // ==========================================================
+
+  async function addSelectedVariantToBag() {
+    // Prevent requests without a valid, purchasable selection.
+    if (
+      !selectedVariant ||
+      isAddingToBag ||
+      selectedVariant.availability === "SOLD_OUT"
+    ) {
+      return;
+    }
+
+    setIsAddingToBag(true);
+    setBagMessage(null);
+
+    try {
+      // SECTION 1: SEND SELECTED SKU TO EXPRESS
+      const response = await fetch("/api/cart/items", {
+        method: "POST",
+
+        // Send the guest cart cookie through our Vite /api proxy.
+        credentials: "same-origin",
+
+        headers: {
+          "Content-Type": "application/json",
+        },
+
+        body: JSON.stringify({
+          sku: selectedVariant.sku,
+          quantity: 1,
+        }),
+      });
+
+      // SECTION 2: HANDLE BACKEND REJECTIONS
+      if (!response.ok) {
+        throw new Error(
+          response.status === 409
+            ? "This configuration has insufficient stock."
+            : "Unable to add this product to your bag.",
+        );
+      }
+
+      // SECTION 3: DISPLAY SUCCESS
+      setBagMessage({
+        type: "success",
+        text: "Added to your shopping bag.",
+      });
+
+    } catch (error) {
+      setBagMessage({
+        type: "error",
+        text:
+          error instanceof Error
+            ? error.message
+            : "Something went wrong.",
+      });
+    } finally {
+      setIsAddingToBag(false);
+    }
+  }
+
 
   // ==========================================================
   // SECTION 9: RENDER THE PRODUCT PAGE
@@ -227,7 +334,46 @@ export default function ProductDetailPage() {
 
           {/* RIGHT COLUMN: Product information and variant options */}
           <div className="lc-product-info">
+            {/* SECTION: PRODUCT PURCHASE HEADER
+    Price and availability come from the currently selected
+    database variant, so both update when options change. */}
+
             <h1>{product.name}</h1>
+
+            {selectedVariant && (
+              <div className="lc-product-purchase-header">
+                <p className="lc-product-price">
+                  {formatPrice(selectedVariant.price)}
+                </p>
+
+                <p className="lc-product-availability" aria-live="polite">
+                  {selectedVariant.availability === "IN_STOCK"
+                    ? "Available"
+                    : selectedVariant.availability === "LOW_STOCK"
+                      ? "Limited availability"
+                      : "Sold out"}
+                </p>
+              </div>
+            )}
+
+            {/* ==========================================================
+    SECTION: PRODUCT IMAGE REFERENCE NOTICE
+
+    PURPOSE:
+    Explain when the available technical drawing does not
+    represent the customer's selected product size.
+
+    The current Keystone Bag SVG depicts Medium (28 cm).
+    ========================================================== */}
+
+            {product.slug === "keystone-bag" &&
+              selectedVariant?.options.SIZE === "S" && (
+                <p className="lc-image-reference-note" role="note">
+                  Image reference: The technical drawing shows Medium
+                  (28 cm), not the selected Small size. Small-size
+                  dimensions and imagery are not yet available.
+                </p>
+              )}
 
             <p>{product.description ?? "No description available."}</p>
 
@@ -235,6 +381,11 @@ export default function ProductDetailPage() {
 
             {/* Generate an option group for each backend option. */}
             {selectedVariant && optionKeys.map((key) => {
+              // Find the option metadata returned by our backend.
+              // Example: key "COLOUR" -> Colour group.
+              const metadataGroup = product.options.find(
+                (group) => group.code === key
+              );
               // Find all distinct values for this option.
               const values = [
                 ...new Set(
@@ -246,7 +397,8 @@ export default function ProductDetailPage() {
 
               return (
                 <fieldset className="lc-variant-group" key={key}>
-                  <legend>{key}</legend>
+                  {/* Display the customer-facing group name from Express. */}
+                  <legend>{metadataGroup?.label ?? key}</legend>
 
                   <div className="lc-variant-options">
                     {values.map((value) => {
@@ -265,17 +417,34 @@ export default function ProductDetailPage() {
                               selectedVariant.options[otherKey]
                           )
                       );
+                      // Find the label and optional swatch colour for this value.
+                      const optionMetadata = metadataGroup?.values.find(
+                        (item) => item.code === value
+                      );
 
                       return (
                         <button
                           key={value}
                           type="button"
-                          className="lc-variant-button"
+                          className={`lc-variant-button ${key === "COLOUR" ? "lc-colour-option" : ""
+                            }`}
                           aria-pressed={isSelected}
                           disabled={!isCompatible}
                           onClick={() => selectOption(key, value)}
                         >
-                          {value}
+                          {/* SECTION: VISUAL COLOUR INDICATOR
+      Only colour options with a hex value get a swatch.
+      Screen readers use the visible text label instead. */}
+                          {key === "COLOUR" && optionMetadata?.hex && (
+                            <span
+                              className="lc-colour-dot"
+                              style={{ backgroundColor: optionMetadata.hex }}
+                              aria-hidden="true"
+                            />
+                          )}
+
+                          {/* Customer-facing label supplied by Express. */}
+                          <span>{optionMetadata?.label ?? value}</span>
                         </button>
                       );
                     })}
@@ -285,20 +454,48 @@ export default function ProductDetailPage() {
             })}
 
             {/* Price comes from the selected database variant. */}
+            {/* ==========================================================
+    SECTION: SELECTED VARIANT AND ADD TO BAG
+
+    PURPOSE:
+    Display the selected SKU, purchase button,
+    and feedback from the Express cart API.
+    ========================================================== */}
+
             {selectedVariant ? (
-              <section className="lc-variant-summary">
-                <h2>Selected Configuration</h2>
+              <>
+                {/* SECTION 1: PRODUCT REFERENCE */}
+                <section className="lc-variant-summary">
+                  <p>Ref. {selectedVariant.sku}</p>
+                </section>
 
-                <p>SKU: {selectedVariant.sku}</p>
+                {/* SECTION 2: ADD TO BAG BUTTON */}
+                <button
+                  type="button"
+                  className="lc-add-to-bag"
+                  onClick={() => void addSelectedVariantToBag()}
+                  disabled={
+                    isAddingToBag ||
+                    selectedVariant.availability === "SOLD_OUT"
+                  }
+                >
+                  {isAddingToBag
+                    ? "Adding..."
+                    : selectedVariant.availability === "SOLD_OUT"
+                      ? "Sold Out"
+                      : "Add to Bag"}
+                </button>
 
-                <p>
-                  Price: {formatPrice(selectedVariant.price)}
-                </p>
-
-                <p>
-                  Availability: {selectedVariant.availability}
-                </p>
-              </section>
+                {/* SECTION 3: API RESPONSE FEEDBACK */}
+                {bagMessage && (
+                  <p
+                    role={bagMessage.type === "error" ? "alert" : "status"}
+                    className={`lc-bag-message lc-bag-message--${bagMessage.type}`}
+                  >
+                    {bagMessage.text}
+                  </p>
+                )}
+              </>
             ) : (
               <p>No product variants available.</p>
             )}
