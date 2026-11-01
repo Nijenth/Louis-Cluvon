@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import "./ProductDetailPage.css";
 import ProductGallery, { type ProductImage, } from "../components/ProductGallery";
+import { useCart } from "../cart/CartContext";
 
 
 
@@ -79,8 +80,11 @@ function formatPrice(price: ProductVariant["price"]): string {
 // ============================================================
 
 export default function ProductDetailPage() {
-  // Read the selected product slug from the browser URL.
   const { slug } = useParams<{ slug: string }>();
+
+  // Shared shopping bag counter.
+  const { refreshCart } = useCart();
+
 
   // Store product information fetched from Express.
   const [product, setProduct] = useState<ProductDetail | null>(null);
@@ -295,6 +299,14 @@ export default function ProductDetailPage() {
         );
       }
 
+      // ==========================================================
+      // SECTION: SYNCHRONIZE SHOPPING BAG COUNTER
+      //
+      // The product was added successfully.
+      // Refresh the shared header count from Express.
+      // ==========================================================
+      await refreshCart();
+
       // SECTION 3: DISPLAY SUCCESS
       setBagMessage({
         type: "success",
@@ -485,6 +497,21 @@ export default function ProductDetailPage() {
                       ? "Sold Out"
                       : "Add to Bag"}
                 </button>
+
+                {/* ==========================================================
+    SECTION: SHOPPING BAG NAVIGATION
+
+    PURPOSE:
+    Allow customers to open their saved shopping bag.
+    React Router handles navigation without reloading the page.
+    ========================================================== */}
+
+                <Link
+                  to="/bag"
+                  className="lc-view-shopping-bag"
+                >
+                  View Shopping Bag →
+                </Link>
 
                 {/* SECTION 3: API RESPONSE FEEDBACK */}
                 {bagMessage && (

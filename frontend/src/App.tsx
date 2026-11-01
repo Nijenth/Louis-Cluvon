@@ -18,29 +18,43 @@ import "./App.css";
 // Import the individual product details page.
 import ProductDetailPage from "./pages/ProductDetailPage";
 
+// SECTION: SHOPPING BAG PAGE
+// Displays the customer's PostgreSQL-backed cart.
+import ShoppingBagPage from "./pages/ShoppingBagPage";
+
+import { CartProvider } from "./cart/CartProvider";
+
+import SiteHeader from "./components/SiteHeader";
+import { useLocation } from "react-router";
+
 // SECTION 4: Route configuration.
 function App() {
+  const { pathname } = useLocation();
+
   return (
-    <Routes>
+    <CartProvider>
+      {/* Preserve the homepage's existing navigation design. */}
+      {pathname !== "/" && <SiteHeader />}
 
-      {/* Homepage: http://localhost:5173/ */}
-      <Route
-        path="/"
-        element={<HomePage />}
-      />
+      <Routes>
+        <Route path="/" element={<HomePage />} />
 
-      {/* Catalog: http://localhost:5173/collections */}
-      <Route
-        path="/collections"
-        element={<CollectionPage />}
-      />
+        <Route
+          path="/collections"
+          element={<CollectionPage />}
+        />
 
-      <Route
-        path="/products/:slug"
-        element={<ProductDetailPage />}
-      />
+        <Route
+          path="/products/:slug"
+          element={<ProductDetailPage />}
+        />
 
-    </Routes>
+        <Route
+          path="/bag"
+          element={<ShoppingBagPage />}
+        />
+      </Routes>
+    </CartProvider>
   );
 }
 

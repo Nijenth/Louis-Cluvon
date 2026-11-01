@@ -174,45 +174,67 @@
    SECTION: ADD TO BAG BUTTON
    ========================================================== */
 
-   .lc-add-to-bag {
-    width: 100%;
-    min-height: 52px;
-    margin-top: 24px;
-    padding: 14px 24px;
+.lc-add-to-bag {
+  width: 100%;
+  min-height: 52px;
+  margin-top: 24px;
+  padding: 14px 24px;
 
-    background: #111111;
-    color: #ffffff;
-    border: 1px solid #111111;
+  background: #111111;
+  color: #ffffff;
+  border: 1px solid #111111;
 
-    font-size: 13px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    cursor: pointer;
-  }
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
 
-  .lc-add-to-bag:hover:not(:disabled) {
-    background: #333333;
-  }
+.lc-add-to-bag:hover:not(:disabled) {
+  background: #333333;
+}
 
-  .lc-add-to-bag:focus-visible {
-    outline: 2px solid #111111;
-    outline-offset: 3px;
-  }
+.lc-add-to-bag:focus-visible {
+  outline: 2px solid #111111;
+  outline-offset: 3px;
+}
 
-  .lc-add-to-bag:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
+.lc-add-to-bag:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 
-  .lc-bag-message {
-    margin-top: 12px;
-    font-size: 13px;
-  }
+.lc-bag-message {
+  margin-top: 12px;
+  font-size: 13px;
+}
 
-  .lc-bag-message--success {
-    color: #286344;
-  }
+.lc-bag-message--success {
+  color: #286344;
+}
 
-  .lc-bag-message--error {
-    color: #9a3030;
-  }
+.lc-bag-message--error {
+  color: #9a3030;
+}
+
+/* ==========================================================
+   SECTION: SHOPPING BAG NAVIGATION
+   ========================================================== */
+
+.lc-view-shopping-bag {
+  display: inline-block;
+  margin-top: 16px;
+  color: #111111;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.lc-view-shopping-bag:hover {
+  color: #666666;
+}
+
+.lc-view-shopping-bag:focus-visible {
+  outline: 2px solid #111111;
+  outline-offset: 4px;
+}

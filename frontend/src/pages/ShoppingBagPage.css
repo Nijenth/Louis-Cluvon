@@ -1,0 +1,192 @@
+/* ==========================================================
+   LOUIS CLUVON — SHOPPING BAG PAGE
+   PURPOSE: Responsive luxury shopping bag layout.
+   ========================================================== */
+
+.lc-shopping-bag {
+  width: min(1100px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 48px 0 96px;
+}
+
+.lc-shopping-bag-header {
+  margin-bottom: 48px;
+}
+
+.lc-shopping-bag-header a {
+  color: #555;
+  font-size: 13px;
+}
+
+.lc-shopping-bag-header h1 {
+  margin-top: 32px;
+  font-size: clamp(32px, 4vw, 52px);
+  font-weight: 400;
+}
+
+.lc-shopping-bag-empty {
+  padding: 64px 0;
+  text-align: center;
+}
+
+.lc-shopping-bag-empty a {
+  display: inline-block;
+  margin-top: 24px;
+  color: #111;
+}
+
+.lc-shopping-bag-items {
+  border-top: 1px solid #ddd;
+}
+
+.lc-shopping-bag-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 32px;
+  padding: 32px 0;
+  border-bottom: 1px solid #ddd;
+}
+
+.lc-shopping-bag-item-details h2 {
+  margin: 0 0 12px;
+  font-size: 24px;
+  font-weight: 400;
+}
+
+.lc-shopping-bag-item-details p {
+  margin: 8px 0;
+  font-size: 14px;
+}
+
+.lc-shopping-bag-reference {
+  color: #777;
+  overflow-wrap: anywhere;
+}
+
+.lc-shopping-bag-item-details a {
+  display: inline-block;
+  margin-top: 12px;
+  color: #111;
+  font-size: 13px;
+}
+
+.lc-shopping-bag-warning {
+  color: #9a3030;
+}
+
+.lc-shopping-bag-item-price {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.lc-shopping-bag-item-price p {
+  margin-top: 0;
+  color: #666;
+  font-size: 13px;
+}
+
+.lc-shopping-bag-summary {
+  max-width: 440px;
+  margin: 40px 0 0 auto;
+}
+
+.lc-shopping-bag-subtotal {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: center;
+}
+
+.lc-shopping-bag-subtotal h2 {
+  font-size: 18px;
+  font-weight: 400;
+}
+
+.lc-shopping-bag-summary>p {
+  font-size: 13px;
+  color: #777;
+}
+
+/* SECTION: MOBILE RESPONSIVENESS */
+@media (max-width: 767px) {
+  .lc-shopping-bag {
+    width: calc(100% - 32px);
+    padding-top: 24px;
+  }
+
+  .lc-shopping-bag-item {
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .lc-shopping-bag-item-price {
+    text-align: left;
+  }
+
+  .lc-shopping-bag-summary {
+    max-width: 100%;
+  }
+}
+
+/* ==========================================================
+   SECTION: SHOPPING BAG QUANTITY CONTROLS
+   ========================================================== */
+
+.lc-bag-quantity-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+/* Quantity buttons */
+.lc-bag-quantity-controls button {
+  min-width: 36px;
+  min-height: 36px;
+  padding: 8px;
+
+  background: #ffffff;
+  color: #111111;
+  border: 1px solid #bcbcbc;
+
+  font-size: 15px;
+  cursor: pointer;
+}
+
+/* Displayed quantity */
+.lc-bag-quantity-controls span {
+  min-width: 24px;
+  text-align: center;
+  font-size: 14px;
+}
+
+/* Disabled controls */
+.lc-bag-quantity-controls button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Keyboard accessibility */
+.lc-bag-quantity-controls button:focus-visible {
+  outline: 2px solid #111111;
+  outline-offset: 3px;
+}
+
+/* Remove button */
+.lc-bag-quantity-controls .lc-bag-remove {
+  margin-left: 12px;
+  border: none;
+  background: transparent;
+
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-size: 13px;
+}
+
+/* API error feedback */
+.lc-bag-action-error {
+  color: #9a3030;
+  font-size: 13px;
+  margin: 16px 0;
+}
