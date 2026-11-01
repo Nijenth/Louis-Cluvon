@@ -248,3 +248,81 @@ model CartItem {
   // Helps find cart items referencing a variant.
   @@index([variantId])
 }
+
+/// ============================================================
+/// SECTION 9: CUSTOMER ACCOUNTS
+///
+/// PURPOSE:
+/// Store registered Louis Cluvon customers.
+///
+/// SECURITY:
+/// Never store plaintext passwords.
+/// passwordHash will contain a securely hashed password.
+/// ============================================================
+
+model User {
+  // Unique customer identifier.
+  id String @id @default(cuid())
+
+  // Every registered customer has a unique email address.
+  // The backend must normalize emails before saving.
+  email String @unique
+
+  // Secure password hash, never the original password.
+  passwordHash String
+
+  // Optional customer display name.
+  displayName String?
+
+  // A customer can have multiple active login sessions.
+  // Example: laptop + phone.
+  sessions AuthSession[]
+
+  // Automatically managed timestamps.
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// ============================================================
+/// SECTION 10: CUSTOMER AUTHENTICATION SESSIONS
+///
+/// PURPOSE:
+/// Track authenticated sessions for registered customers.
+///
+/// Each login creates a new session.
+/// A session can expire or be revoked.
+/// ============================================================
+
+model AuthSession {
+  // Unique session identifier.
+  id String @id @default(cuid())
+
+  // Foreign key connecting the session to its customer.
+  userId String
+
+  // ==========================================================
+// SECTION: AUTHENTICATION SESSION → CUSTOMER RELATIONSHIP
+//
+// Each authentication session belongs to one User.
+// Deleting the customer also deletes their sessions.
+// ==========================================================
+
+user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // SHA-256 hash of a cryptographically random session token.
+  // Never store the original secret token.
+  tokenHash String @unique @db.VarChar(64)
+
+  // When this authentication session expires.
+  expiresAt DateTime
+
+  // Null means the session has not been explicitly revoked.
+  revokedAt DateTime?
+
+  // Session creation timestamp.
+  createdAt DateTime @default(now())
+
+  // Efficient session queries and cleanup.
+  @@index([userId])
+  @@index([expiresAt])
+}
