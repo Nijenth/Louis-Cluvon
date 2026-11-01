@@ -30,7 +30,8 @@ import productsRouter from "./routes/products.js";
 
 import cookieParser from "cookie-parser";
 import cartRouter from "./routes/cart.js";
-
+// SECTION: CUSTOMER AUTHENTICATION API
+import authRouter from "./routes/auth.js";
 // ============================================================
 // SECTION 2: SERVER CONFIGURATION
 // ============================================================
@@ -79,6 +80,15 @@ app.use("/api/products", productsRouter);
 
 // SECTION: REGISTER SHOPPING CART ENDPOINTS
 app.use("/api/cart", cartRouter);
+
+// ============================================================
+// SECTION: REGISTER CUSTOMER AUTHENTICATION ENDPOINTS
+//
+// All customer authentication requests begin with /api/auth.
+// ============================================================
+
+app.use("/api/auth", authRouter);
+
 // ============================================================
 // SECTION 4: START SERVER
 // ============================================================
