@@ -1,0 +1,244 @@
+/**
+ * ============================================================
+ * FILE: frontend/src/pages/LoginPage.tsx
+ *
+ * PURPOSE:
+ * Allow existing Louis Cluvon customers to sign in.
+ *
+ * SECURITY:
+ * - Passwords are sent directly to our authentication API.
+ * - React never stores authentication tokens.
+ * - Express manages the HttpOnly session cookie.
+ * ============================================================
+ */
+
+// ============================================================
+// SECTION 1: IMPORTS
+// ============================================================
+
+import { useState, type FormEvent } from "react";
+import { Link } from "react-router";
+
+import {
+    loginUser,
+    type AuthUser,
+} from "../api/auth";
+
+import "./LoginPage.css";
+
+// SECTION: SHARED AUTHENTICATION STATE
+import { useAuth } from "../auth/AuthContext";
+
+// ============================================================
+// SECTION 2: CUSTOMER LOGIN COMPONENT
+// ============================================================
+
+export default function LoginPage() {
+
+    // SECTION 2.1: FORM STATE
+    const [email, setEmail] = useState("");
+    const [password, setPassword] = useState("");
+    // Update the shared authentication state after login.
+    const { refreshAuth } = useAuth();
+
+    // SECTION 2.2: REQUEST STATE
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+
+    // SECTION 2.3: AUTHENTICATED CUSTOMER
+    const [customer, setCustomer] = useState<AuthUser | null>(
+        null,
+    );
+
+    // ==========================================================
+    // SECTION 3: HANDLE CUSTOMER LOGIN
+    //
+    // PURPOSE:
+    // Send credentials to Express and display the result.
+    // ==========================================================
+
+    async function handleLogin(event: FormEvent<HTMLFormElement>) {
+
+        // Prevent the browser's default form submission.
+        event.preventDefault();
+
+        // Prevent duplicate requests.
+        if (isSubmitting) return;
+
+        setIsSubmitting(true);
+        setError(null);
+
+        try {
+            // Express verifies the password and creates a session.
+            const response = await loginUser({
+                email: email.trim(),
+                password,
+            });
+
+            // Store only safe customer information in React.
+            setCustomer(response.user);
+
+            // Refresh the shared customer identity in the site header.
+            await refreshAuth();
+
+            // Clear the password from React state.
+            setPassword("");
+
+        } catch (err) {
+            setError(
+                err instanceof Error
+                    ? err.message
+                    : "Unable to sign in. Please try again.",
+            );
+
+        } finally {
+            setIsSubmitting(false);
+        }
+    }
+
+    // ==========================================================
+    // SECTION 4: RENDER LOGIN PAGE
+    // ==========================================================
+
+    return (
+        <main className="lc-auth-page">
+
+            <section className="lc-auth-container">
+
+                {/* SECTION 4.1: BRAND INTRODUCTION */}
+                <div className="lc-auth-intro">
+                    <p className="lc-auth-eyebrow">
+                        LOUIS CLUVON
+                    </p>
+
+                    <h1>
+                        {customer ? "Welcome Back" : "Sign In"}
+                    </h1>
+
+                    <p className="lc-auth-description">
+                        {customer
+                            ? "You are now signed in to your account."
+                            : "Enter your details to access your Louis Cluvon account."}
+                    </p>
+                </div>
+
+                {/* ==================================================
+            SECTION 4.2: SUCCESSFUL LOGIN
+            ================================================== */}
+
+                {customer ? (
+
+                    <div className="lc-auth-success" role="status">
+
+                        <p>
+                            Signed in as <strong>{customer.email}</strong>
+                        </p>
+
+                        <Link
+                            to="/collections"
+                            className="lc-auth-submit"
+                        >
+                            Continue Shopping
+                        </Link>
+
+                    </div>
+
+                ) : (
+
+                    /* ================================================
+                       SECTION 4.3: LOGIN FORM
+                       ================================================ */
+
+                    <form onSubmit={handleLogin}>
+
+                        {/* EMAIL FIELD */}
+                        <div className="lc-auth-field">
+
+                            <label htmlFor="lc-login-email">
+                                Email Address
+                            </label>
+
+                            <input
+                                id="lc-login-email"
+                                type="email"
+                                name="email"
+                                value={email}
+                                onChange={(event) =>
+                                    setEmail(event.target.value)
+                                }
+                                autoComplete="username"
+                                placeholder="Enter your email"
+                                required
+                                maxLength={254}
+                                disabled={isSubmitting}
+                            />
+
+                        </div>
+
+                        {/* PASSWORD FIELD */}
+                        <div className="lc-auth-field">
+
+                            <label htmlFor="lc-login-password">
+                                Password
+                            </label>
+
+                            <input
+                                id="lc-login-password"
+                                type="password"
+                                name="password"
+                                value={password}
+                                onChange={(event) =>
+                                    setPassword(event.target.value)
+                                }
+                                autoComplete="current-password"
+                                placeholder="Enter your password"
+                                required
+                                disabled={isSubmitting}
+                            />
+
+                        </div>
+
+                        {/* API ERROR MESSAGE */}
+                        {error && (
+                            <p
+                                className="lc-auth-error"
+                                role="alert"
+                            >
+                                {error}
+                            </p>
+                        )}
+
+                        {/* LOGIN BUTTON */}
+                        <button
+                            type="submit"
+                            className="lc-auth-submit"
+                            disabled={isSubmitting}
+                        >
+                            {isSubmitting
+                                ? "Signing In..."
+                                : "Sign In"}
+                        </button>
+
+                    </form>
+
+                )}
+
+                {/* SECTION: LOGIN AND REGISTRATION NAVIGATION */}
+                <div className="lc-auth-footer">
+                    {!customer && (
+                        <p>
+                            New to Louis Cluvon?{" "}
+                            <Link to="/register">Create an Account</Link>
+                        </p>
+                    )}
+
+                    <Link to="/collections">
+                        Return to Collection
+                    </Link>
+                </div>
+
+            </section>
+
+        </main>
+    );
+}

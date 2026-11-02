@@ -1,0 +1,175 @@
+/* ==========================================================
+   LOUIS CLUVON — CUSTOMER LOGIN PAGE
+   ========================================================== */
+
+/* SECTION 1: PAGE LAYOUT */
+
+.lc-auth-page {
+    min-height: calc(100vh - 90px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 64px 24px;
+
+    background: #faf9f6;
+    color: #171717;
+}
+
+/* SECTION 2: FORM CONTAINER */
+
+.lc-auth-container {
+    width: 100%;
+    max-width: 430px;
+}
+
+/* SECTION 3: BRAND INTRODUCTION */
+
+.lc-auth-intro {
+    margin-bottom: 38px;
+    text-align: center;
+}
+
+.lc-auth-eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.25em;
+    margin-bottom: 24px;
+}
+
+.lc-auth-intro h1 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 42px;
+    font-weight: 400;
+    margin: 0 0 16px;
+}
+
+.lc-auth-description {
+    color: #666666;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+/* SECTION 4: FORM FIELDS */
+
+.lc-auth-field {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 22px;
+}
+
+.lc-auth-field label {
+    font-size: 12px;
+    letter-spacing: 0.03em;
+}
+
+.lc-auth-field input {
+    width: 100%;
+    min-height: 48px;
+    padding: 12px 14px;
+
+    border: 1px solid #c9c6c1;
+    border-radius: 0;
+
+    background: #ffffff;
+    color: #171717;
+    font: inherit;
+    font-size: 14px;
+}
+
+.lc-auth-field input:focus-visible {
+    outline: 1px solid #171717;
+    outline-offset: 2px;
+}
+
+.lc-auth-field input:disabled {
+    opacity: 0.6;
+}
+
+/* SECTION 5: SUBMIT BUTTON */
+
+.lc-auth-submit {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 100%;
+    min-height: 50px;
+    margin-top: 28px;
+    padding: 14px 20px;
+
+    border: 1px solid #171717;
+    border-radius: 0;
+
+    background: #171717;
+    color: #ffffff;
+
+    font: inherit;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    text-decoration: none;
+
+    cursor: pointer;
+    transition: background 180ms ease;
+}
+
+.lc-auth-submit:hover:not(:disabled) {
+    background: #393939;
+}
+
+.lc-auth-submit:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.lc-auth-submit:focus-visible {
+    outline: 2px solid #171717;
+    outline-offset: 3px;
+}
+
+/* SECTION 6: ERROR AND SUCCESS */
+
+.lc-auth-error {
+    color: #a12c2c;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.lc-auth-success {
+    text-align: center;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+/* SECTION 7: FOOTER NAVIGATION */
+
+.lc-auth-footer {
+    margin-top: 30px;
+    text-align: center;
+}
+
+.lc-auth-footer a {
+    color: #555555;
+    font-size: 12px;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+/* SECTION 8: MOBILE RESPONSIVENESS */
+
+@media (max-width: 600px) {
+    .lc-auth-page {
+        padding: 48px 20px;
+    }
+
+    .lc-auth-intro h1 {
+        font-size: 34px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lc-auth-submit {
+        transition: none;
+    }
+}

@@ -27,34 +27,58 @@ import { CartProvider } from "./cart/CartProvider";
 import SiteHeader from "./components/SiteHeader";
 import { useLocation } from "react-router";
 
+// SECTION: CUSTOMER LOGIN PAGE
+import LoginPage from "./pages/LoginPage";
+
+// SECTION: CUSTOMER REGISTER PAGE
+import RegisterPage from "./pages/RegisterPage";
+
+// SECTION: SHARED CUSTOMER AUTHENTICATION
+import { AuthProvider } from "./auth/AuthProvider";
+
+// SECTION: CUSTOMER ACCOUNT PAGE
+import AccountPage from "./pages/AccountPage";
+
 // SECTION 4: Route configuration.
 function App() {
   const { pathname } = useLocation();
 
   return (
-    <CartProvider>
-      {/* Preserve the homepage's existing navigation design. */}
-      {pathname !== "/" && <SiteHeader />}
+    <AuthProvider>
+      <CartProvider>
+        {/* Preserve the homepage's existing navigation design. */}
+        {pathname !== "/" && <SiteHeader />}
 
-      <Routes>
-        <Route path="/" element={<HomePage />} />
+        <Routes>
+          <Route path="/" element={<HomePage />} />
 
-        <Route
-          path="/collections"
-          element={<CollectionPage />}
-        />
+          <Route
+            path="/collections"
+            element={<CollectionPage />}
+          />
 
-        <Route
-          path="/products/:slug"
-          element={<ProductDetailPage />}
-        />
+          <Route
+            path="/products/:slug"
+            element={<ProductDetailPage />}
+          />
 
-        <Route
-          path="/bag"
-          element={<ShoppingBagPage />}
-        />
-      </Routes>
-    </CartProvider>
+          <Route
+            path="/bag"
+            element={<ShoppingBagPage />}
+          />
+
+          {/* SECTION: CUSTOMER LOGIN ROUTE */}
+          <Route path="/login" element={<LoginPage />} />
+
+          {/* SECTION: CUSTOMER REGISTER ROUTE */}
+          <Route path="/register" element={<RegisterPage />} />
+
+          {/* SECTION: CUSTOMER ACCOUNT ROUTE */}
+          <Route path="/account" element={<AccountPage />} />
+
+        </Routes>
+      </CartProvider>
+    </AuthProvider>
   );
 }
 

@@ -4,79 +4,99 @@
 
 /* SECTION 1: HEADER CONTAINER */
 .lc-site-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
 
-    width: 100%;
-    padding: 22px 40px;
+  width: 100%;
+  padding: 22px 40px;
 
-    background: #ffffff;
-    border-bottom: 1px solid #e5e5e5;
+  background: #ffffff;
+  border-bottom: 1px solid #e5e5e5;
+}
+
+/* SECTION 2: BRAND IDENTITY */
+.lc-site-brand {
+  color: #111111;
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-decoration: none;
+}
+
+/* SECTION 3: NAVIGATION LINKS */
+.lc-site-nav {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+}
+
+.lc-site-nav a {
+  color: #111111;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.lc-site-nav a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* SECTION 4: SHOPPING BAG COUNTER */
+.lc-site-bag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.lc-site-bag-count {
+  font-size: 12px;
+}
+
+/* SECTION 5: KEYBOARD ACCESSIBILITY */
+.lc-site-header a:focus-visible {
+  outline: 2px solid #111111;
+  outline-offset: 4px;
+}
+
+/* SECTION 6: MOBILE HEADER */
+@media (max-width: 767px) {
+  .lc-site-header {
+    padding: 18px 16px;
+    gap: 12px;
   }
 
-  /* SECTION 2: BRAND IDENTITY */
   .lc-site-brand {
-    color: #111111;
-    font-size: 17px;
-    font-weight: 500;
-    letter-spacing: 0.12em;
-    text-decoration: none;
+    font-size: 13px;
+    letter-spacing: 0.08em;
   }
 
-  /* SECTION 3: NAVIGATION LINKS */
   .lc-site-nav {
-    display: flex;
-    align-items: center;
-    gap: 32px;
+    gap: 16px;
   }
 
   .lc-site-nav a {
-    color: #111111;
-    font-size: 13px;
-    text-decoration: none;
-  }
-
-  .lc-site-nav a:hover {
-    text-decoration: underline;
-    text-underline-offset: 4px;
-  }
-
-  /* SECTION 4: SHOPPING BAG COUNTER */
-  .lc-site-bag {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-  }
-
-  .lc-site-bag-count {
     font-size: 12px;
   }
+}
 
-  /* SECTION 5: KEYBOARD ACCESSIBILITY */
-  .lc-site-header a:focus-visible {
-    outline: 2px solid #111111;
-    outline-offset: 4px;
+/* ==========================================================
+   SECTION: CUSTOMER ACCOUNT STATUS
+   ========================================================== */
+
+.lc-site-account {
+  color: #111111;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+/* Prevent long account names from breaking the header. */
+@media (max-width: 767px) {
+  .lc-site-account {
+    max-width: 100px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 12px;
   }
-
-  /* SECTION 6: MOBILE HEADER */
-  @media (max-width: 767px) {
-    .lc-site-header {
-      padding: 18px 16px;
-      gap: 12px;
-    }
-
-    .lc-site-brand {
-      font-size: 13px;
-      letter-spacing: 0.08em;
-    }
-
-    .lc-site-nav {
-      gap: 16px;
-    }
-
-    .lc-site-nav a {
-      font-size: 12px;
-    }
-  }
+}

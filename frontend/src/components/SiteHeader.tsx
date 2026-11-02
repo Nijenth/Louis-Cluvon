@@ -15,6 +15,11 @@
 import { Link } from "react-router";
 import { useCart } from "../cart/CartContext";
 import "./SiteHeader.css";
+// ==========================================================
+// SECTION: CUSTOMER AUTHENTICATION STATE
+// ==========================================================
+
+import { useAuth } from "../auth/AuthContext";
 
 // ============================================================
 // SECTION 2: SITE HEADER COMPONENT
@@ -23,6 +28,12 @@ import "./SiteHeader.css";
 export default function SiteHeader() {
     // Access the shared shopping-bag count.
     const { itemCount } = useCart();
+
+    // ==========================================================
+    // SECTION: CUSTOMER AUTHENTICATION STATE
+    // ==========================================================
+
+    const { user, isLoading } = useAuth();
 
     return (
         <header className="lc-site-header">
@@ -36,6 +47,28 @@ export default function SiteHeader() {
                 <Link to="/collections">
                     Collections
                 </Link>
+
+                {/* ======================================================
+    SECTION: CUSTOMER ACCOUNT NAVIGATION
+
+    PURPOSE:
+    Show the customer's name when authenticated.
+    Otherwise, offer a sign-in link.
+    ====================================================== */}
+
+                {isLoading ? (
+                    <span className="lc-site-account">
+                        Account
+                    </span>
+                ) : user ? (
+                    <Link to="/account" className="lc-site-account">
+                        {user.displayName ?? user.email}
+                    </Link>
+                ) : (
+                    <Link to="/login" className="lc-site-account">
+                        Sign In
+                    </Link>
+                )}
 
                 {/* SECTION 5: SHOPPING BAG LINK */}
                 <Link to="/bag" className="lc-site-bag">
