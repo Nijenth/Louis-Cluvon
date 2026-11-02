@@ -8,12 +8,22 @@
  * ============================================================
  */
 
-// SECTION 1: IMPORTS
-import { useState } from "react";
+// ============================================================
+// SECTION: REACT HOOKS AND FORM TYPES
+// ============================================================
+
+import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 
 import { useAuth } from "../auth/AuthContext";
-import { logoutUser } from "../api/auth";
+// ============================================================
+// SECTION: CUSTOMER ACCOUNT API
+// ============================================================
+
+import {
+    logoutUser,
+    updateCustomerProfile,
+} from "../api/auth";
 
 import "./LoginPage.css";
 
@@ -25,12 +35,101 @@ export default function AccountPage() {
     // Access the current customer from shared React state.
     const { user, isLoading, refreshAuth } = useAuth();
 
+    // ============================================================
+    // SECTION: CUSTOMER PROFILE EDITING STATE
+    //
+    // isEditingProfile: Controls whether the form is visible.
+    // profileName: Holds the customer's new display name.
+    // isSavingProfile: Prevents repeated submissions.
+    // profileError: Displays API and validation errors.
+    // ============================================================
+
+    const [isEditingProfile, setIsEditingProfile] =
+        useState(false);
+
+    const [profileName, setProfileName] =
+        useState("");
+
+    const [isSavingProfile, setIsSavingProfile] =
+        useState(false);
+
+    const [profileError, setProfileError] =
+        useState<string | null>(null);
+
     // Navigate after successful logout.
     const navigate = useNavigate();
 
     // Track logout requests and errors.
     const [isSigningOut, setIsSigningOut] = useState(false);
     const [error, setError] = useState<string | null>(null);
+
+
+    /**
+     * ============================================================
+     * SECTION: CUSTOMER PROFILE UPDATE HANDLER
+     *
+     * PURPOSE:
+     * 1. Validate the entered display name.
+     * 2. Send the update to the Express API.
+     * 3. Refresh the shared authentication state.
+     * 4. Close the form after success.
+     * ============================================================
+     */
+
+    async function handleSaveProfile(
+        event: FormEvent<HTMLFormElement>,
+    ) {
+        // SECTION 1: PREVENT BROWSER FORM RELOAD
+        event.preventDefault();
+
+        // SECTION 2: PREVENT DUPLICATE REQUESTS
+        if (isSavingProfile) return;
+
+        // SECTION 3: NORMALIZE THE NEW NAME
+        const normalizedName = profileName.trim();
+
+        // SECTION 4: VALIDATE INPUT
+        if (
+            normalizedName.length < 1 ||
+            normalizedName.length > 80
+        ) {
+            setProfileError(
+                "Display name must contain 1 to 80 characters.",
+            );
+            return;
+        }
+
+        // SECTION 5: BEGIN SAVE OPERATION
+        setIsSavingProfile(true);
+        setProfileError(null);
+
+        try {
+            // SECTION 6: UPDATE CUSTOMER IN POSTGRESQL
+            await updateCustomerProfile(normalizedName);
+
+            // SECTION 7: REFRESH SHARED CUSTOMER STATE
+            //
+            // This updates the account page and shared header
+            // without needing to refresh the browser.
+            await refreshAuth();
+
+            // SECTION 8: CLOSE EDIT PROFILE FORM
+            setIsEditingProfile(false);
+
+        } catch (requestError: unknown) {
+            // SECTION 9: DISPLAY API ERRORS
+            setProfileError(
+                requestError instanceof Error
+                    ? requestError.message
+                    : "Unable to update your profile.",
+            );
+
+        } finally {
+            // SECTION 10: RESTORE SAVE BUTTON
+            setIsSavingProfile(false);
+        }
+    }
+
 
     // ==========================================================
     // SECTION 3: CUSTOMER LOGOUT
@@ -114,6 +213,99 @@ export default function AccountPage() {
                         </p>
 
                         <p>{user.email}</p>
+
+
+                        {/* ==========================================================
+    SECTION: CUSTOMER PROFILE EDITING INTERFACE
+    ========================================================== */}
+
+                        {!isEditingProfile ? (
+
+                            /* SECTION 1: OPEN THE PROFILE FORM */
+                            <button
+                                type="button"
+                                className="lc-profile-edit-trigger"
+                                onClick={() => {
+                                    // Load the customer's existing display name.
+                                    setProfileName(user.displayName ?? "");
+
+                                    // Clear earlier errors before editing.
+                                    setProfileError(null);
+
+                                    // Display the editing form.
+                                    setIsEditingProfile(true);
+                                }}
+                            >
+                                Edit Profile
+                            </button>
+
+                        ) : (
+
+                            /* SECTION 2: EDIT PROFILE FORM */
+                            <form
+                                className="lc-profile-form"
+                                onSubmit={(event) => void handleSaveProfile(event)}
+                            >
+
+                                {/* SECTION 2.1: DISPLAY NAME FIELD */}
+                                <label
+                                    htmlFor="lc-profile-name"
+                                    className="lc-profile-label"
+                                >
+                                    Display Name
+                                </label>
+
+                                <input
+                                    id="lc-profile-name"
+                                    className="lc-profile-input"
+                                    type="text"
+                                    autoComplete="name"
+                                    required
+                                    minLength={1}
+                                    maxLength={80}
+                                    value={profileName}
+                                    onChange={(event) => {
+                                        setProfileName(event.target.value);
+                                    }}
+                                />
+
+                                {/* SECTION 2.2: VALIDATION AND API ERRORS */}
+                                {profileError && (
+                                    <p className="lc-profile-error" role="alert">
+                                        {profileError}
+                                    </p>
+                                )}
+
+                                {/* SECTION 2.3: FORM BUTTONS */}
+                                <div className="lc-profile-actions">
+
+                                    <button
+                                        type="button"
+                                        className="lc-profile-cancel"
+                                        disabled={isSavingProfile}
+                                        onClick={() => {
+                                            setIsEditingProfile(false);
+                                            setProfileError(null);
+                                        }}
+                                    >
+                                        Cancel
+                                    </button>
+
+                                    <button
+                                        type="submit"
+                                        className="lc-profile-save"
+                                        disabled={isSavingProfile}
+                                    >
+                                        {isSavingProfile
+                                            ? "Saving..."
+                                            : "Save Changes"}
+                                    </button>
+
+                                </div>
+
+                            </form>
+                        )}
+
 
                         <Link
                             to="/collections"

@@ -174,3 +174,70 @@ export async function logoutUser(): Promise<void> {
         method: "POST",
     });
 }
+
+
+/**
+ * ============================================================
+ * SECTION: UPDATE CUSTOMER PROFILE
+ *
+ * METHOD: PATCH
+ * ENDPOINT: /api/account/profile
+ *
+ * PURPOSE:
+ * Update the current customer's display name.
+ *
+ * SECURITY:
+ * - Uses the existing HttpOnly session cookie.
+ * - Never sends a userId from React.
+ * - Returns only safe customer information.
+ * ============================================================
+ */
+
+export async function updateCustomerProfile(
+    displayName: string,
+): Promise<AuthUser> {
+
+    // SECTION 1: SEND PROFILE UPDATE REQUEST
+    const response = await fetch("/api/account/profile", {
+        method: "PATCH",
+
+        credentials: "same-origin",
+
+        headers: {
+            "Content-Type": "application/json",
+        },
+
+        body: JSON.stringify({
+            displayName: displayName.trim(),
+        }),
+    });
+
+    // SECTION 2: READ BACKEND RESPONSE
+    const data: unknown = await response.json();
+
+    // SECTION 3: HANDLE API ERRORS
+    if (!response.ok) {
+        if (
+            typeof data === "object" &&
+            data !== null &&
+            "error" in data &&
+            typeof data.error === "string"
+        ) {
+            throw new Error(data.error);
+        }
+
+        throw new Error("Unable to update customer profile.");
+    }
+
+    // SECTION 4: VERIFY RESPONSE STRUCTURE
+    if (
+        typeof data !== "object" ||
+        data === null ||
+        !("user" in data)
+    ) {
+        throw new Error("Invalid profile response.");
+    }
+
+    // SECTION 5: RETURN UPDATED CUSTOMER
+    return (data as { user: AuthUser }).user;
+}

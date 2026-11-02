@@ -833,6 +833,173 @@ router.delete("/addresses/:id", async (req, res) => {
 });
 
 
+/**
+ * ============================================================
+ * SECTION 8: UPDATE CUSTOMER PROFILE
+ *
+ * METHOD: PATCH
+ * URL: /api/account/profile
+ *
+ * PURPOSE:
+ * Allow an authenticated customer to change their display name.
+ *
+ * SECURITY:
+ * - Validate the request origin.
+ * - Verify the existing customer session.
+ * - Never accept a userId from the browser.
+ * - Permit editing displayName only.
+ * - Never return the password hash.
+ * ============================================================
+ */
+
+router.patch("/profile", async (req, res) => {
+    // SECTION 8.1: PREVENT CACHING PERSONAL DATA
+    res.set("Cache-Control", "no-store");
+
+    try {
+        // ========================================================
+        // SECTION 8.2: VERIFY REQUEST ORIGIN
+        // ========================================================
+
+        const allowedOrigin =
+            process.env.STOREFRONT_ORIGIN ??
+            (process.env.NODE_ENV === "production"
+                ? undefined
+                : "http://localhost:5173");
+
+        if (!allowedOrigin || req.get("origin") !== allowedOrigin) {
+            res.status(403).json({
+                error: "Origin not allowed.",
+            });
+            return;
+        }
+
+        // ========================================================
+        // SECTION 8.3: REQUIRE JSON
+        // ========================================================
+
+        if (!req.is("application/json")) {
+            res.status(415).json({
+                error: "JSON request required.",
+            });
+            return;
+        }
+
+        // ========================================================
+        // SECTION 8.4: AUTHENTICATE CUSTOMER
+        //
+        // The user ID comes from our verified session.
+        // ========================================================
+
+        const userId = await resolveCustomerId(req);
+
+        if (!userId) {
+            res.status(401).json({
+                error: "Authentication required.",
+            });
+            return;
+        }
+
+        // ========================================================
+        // SECTION 8.5: VALIDATE REQUEST BODY
+        // ========================================================
+
+        const body: unknown = req.body;
+
+        if (
+            typeof body !== "object" ||
+            body === null ||
+            Array.isArray(body)
+        ) {
+            res.status(400).json({
+                error: "Invalid profile data.",
+            });
+            return;
+        }
+
+        const data = body as Record<string, unknown>;
+
+        // Only the displayName field may be changed here.
+        if (
+            Object.keys(data).length !== 1 ||
+            !Object.prototype.hasOwnProperty.call(data, "displayName")
+        ) {
+            res.status(400).json({
+                error: "Only displayName can be updated.",
+            });
+            return;
+        }
+
+        // ========================================================
+        // SECTION 8.6: VALIDATE DISPLAY NAME
+        // ========================================================
+
+        if (typeof data.displayName !== "string") {
+            res.status(400).json({
+                error: "A valid display name is required.",
+            });
+            return;
+        }
+
+        const normalizedName = data.displayName.trim();
+
+        if (
+            normalizedName.length < 1 ||
+            normalizedName.length > 80
+        ) {
+            res.status(400).json({
+                error: "Display name must contain 1 to 80 characters.",
+            });
+            return;
+        }
+
+        // ========================================================
+        // SECTION 8.7: UPDATE CUSTOMER IN POSTGRESQL
+        //
+        // Only update the customer identified by the session.
+        // ========================================================
+
+        const user = await prisma.user.update({
+            where: {
+                id: userId,
+            },
+
+            data: {
+                displayName: normalizedName,
+            },
+
+            // Never return passwordHash or session information.
+            select: {
+                id: true,
+                email: true,
+                displayName: true,
+            },
+        });
+
+        // ========================================================
+        // SECTION 8.8: RETURN UPDATED PROFILE
+        // ========================================================
+
+        res.status(200).json({
+            message: "Profile updated successfully.",
+            user,
+        });
+
+    } catch (error) {
+        // ========================================================
+        // SECTION 8.9: HANDLE UNEXPECTED ERRORS
+        // ========================================================
+
+        console.error("Customer profile update failed:", error);
+
+        res.status(500).json({
+            error: "Unable to update customer profile.",
+        });
+    }
+});
+
+
+
 
 
 // ============================================================

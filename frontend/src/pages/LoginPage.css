@@ -173,3 +173,156 @@
         transition: none;
     }
 }
+
+
+/* ============================================================
+   SECTION: CUSTOMER PROFILE EDITING
+
+   PURPOSE:
+   Style the Edit Profile controls on the account page.
+
+   DESIGN:
+   Minimal Louis Cluvon luxury styling.
+   ============================================================ */
+
+/* SECTION 1: EDIT PROFILE TRIGGER */
+
+.lc-profile-edit-trigger {
+    display: inline-block;
+    margin: 14px 0 22px;
+    padding: 0;
+
+    border: 0;
+    background: transparent;
+    color: #181818;
+
+    font: inherit;
+    font-size: 13px;
+
+    text-decoration: underline;
+    text-underline-offset: 4px;
+
+    cursor: pointer;
+}
+
+.lc-profile-edit-trigger:hover {
+    color: #666;
+}
+
+/* SECTION 2: PROFILE FORM CONTAINER */
+
+.lc-profile-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    width: 100%;
+    max-width: 380px;
+
+    margin: 24px auto;
+    text-align: left;
+}
+
+/* SECTION 3: FIELD LABEL */
+
+.lc-profile-label {
+    color: #333;
+    font-size: 13px;
+}
+
+/* SECTION 4: DISPLAY NAME INPUT */
+
+.lc-profile-input {
+    width: 100%;
+    box-sizing: border-box;
+
+    padding: 14px;
+
+    border: 1px solid #cfcac3;
+    border-radius: 0;
+
+    background: #fff;
+    color: #181818;
+
+    font: inherit;
+    font-size: 14px;
+}
+
+.lc-profile-input:focus-visible {
+    outline: 2px solid #181818;
+    outline-offset: 3px;
+}
+
+/* SECTION 5: PROFILE FORM ACTIONS */
+
+.lc-profile-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+
+    margin-top: 12px;
+}
+
+/* SECTION 6: CANCEL BUTTON */
+
+.lc-profile-cancel {
+    padding: 0;
+
+    border: 0;
+    background: transparent;
+    color: #333;
+
+    font: inherit;
+    font-size: 13px;
+
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+/* SECTION 7: SAVE CHANGES BUTTON */
+
+.lc-profile-save {
+    padding: 14px 24px;
+
+    border: 0;
+    background: #181818;
+    color: #fff;
+
+    font: inherit;
+    font-size: 12px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+
+    cursor: pointer;
+}
+
+.lc-profile-save:hover {
+    background: #333;
+}
+
+/* SECTION 8: DISABLED FORM ACTIONS */
+
+.lc-profile-save:disabled,
+.lc-profile-cancel:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* SECTION 9: ERROR MESSAGE */
+
+.lc-profile-error {
+    margin: 0;
+    color: #a32626;
+    font-size: 13px;
+}
+
+/* SECTION 10: KEYBOARD ACCESSIBILITY */
+
+.lc-profile-edit-trigger:focus-visible,
+.lc-profile-cancel:focus-visible,
+.lc-profile-save:focus-visible {
+    outline: 2px solid #181818;
+    outline-offset: 4px;
+}
