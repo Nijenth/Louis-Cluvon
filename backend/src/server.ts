@@ -33,6 +33,11 @@ import cartRouter from "./routes/cart.js";
 // SECTION: CUSTOMER AUTHENTICATION API
 import authRouter from "./routes/auth.js";
 // ============================================================
+// SECTION: CUSTOMER ACCOUNT API IMPORT
+// ============================================================
+
+import accountRouter from "./routes/account.js";
+// ============================================================
 // SECTION 2: SERVER CONFIGURATION
 // ============================================================
 
@@ -88,6 +93,14 @@ app.use("/api/cart", cartRouter);
 // ============================================================
 
 app.use("/api/auth", authRouter);
+
+// ============================================================
+// SECTION: REGISTER CUSTOMER ACCOUNT ENDPOINTS
+//
+// Handles authenticated profile and saved address operations.
+// ============================================================
+
+app.use("/api/account", accountRouter);
 
 // ============================================================
 // SECTION 4: START SERVER

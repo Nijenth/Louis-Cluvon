@@ -1,0 +1,633 @@
+/*
+ * ============================================================
+ * LOUIS CLUVON — CUSTOMER ADDRESS BOOK
+ *
+ * FILE: frontend/src/pages/AddressBookPage.css
+ *
+ * PURPOSE:
+ * Style the customer address management interface.
+ *
+ * DESIGN:
+ * - Minimal luxury aesthetic
+ * - Warm cream backgrounds
+ * - Elegant serif typography
+ * - Generous whitespace
+ * - Responsive address forms and cards
+ *
+ * ORGANIZATION:
+ * SECTION 01 — Page Layout
+ * SECTION 02 — Back Navigation
+ * SECTION 03 — Page Heading
+ * SECTION 04 — Shared Buttons
+ * SECTION 05 — Address Toolbar
+ * SECTION 06 — Address Cards
+ * SECTION 07 — Delivery Details
+ * SECTION 08 — Address Card Actions
+ * SECTION 09 — Delete Confirmation Panel
+ * SECTION 10 — Address Form
+ * SECTION 11 — Form Fields
+ * SECTION 12 — Form Actions
+ * SECTION 13 — Empty and Error States
+ * SECTION 14 — Mobile Responsiveness
+ * ============================================================
+ */
+
+
+/* ============================================================
+   SECTION 01 — PAGE LAYOUT
+
+   PURPOSE:
+   Define the page background, spacing, and content width.
+   ============================================================ */
+
+.lc-address-page {
+    min-height: calc(100vh - 72px);
+    background: #faf9f7;
+    color: #181818;
+    padding: 72px 28px 110px;
+}
+
+.lc-address-shell {
+    max-width: 1100px;
+    margin: 0 auto;
+}
+
+
+/* ============================================================
+   SECTION 02 — BACK NAVIGATION
+
+   PURPOSE:
+   Allow customers to return to their account page.
+   ============================================================ */
+
+.lc-address-back {
+    display: inline-block;
+    margin-bottom: 60px;
+    color: #333;
+    font-size: 13px;
+    text-decoration: none;
+}
+
+.lc-address-back:hover {
+    text-decoration: underline;
+}
+
+
+/* ============================================================
+   SECTION 03 — PAGE HEADING
+
+   PURPOSE:
+   Style the Address Book title and introduction.
+   ============================================================ */
+
+.lc-address-heading {
+    margin-bottom: 46px;
+}
+
+.lc-address-eyebrow {
+    font-size: 11px;
+    letter-spacing: 3px;
+    margin: 0 0 22px;
+}
+
+.lc-address-heading h1 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(36px, 5vw, 55px);
+    font-weight: 400;
+    margin: 0 0 18px;
+}
+
+.lc-address-heading>p:last-child {
+    font-size: 14px;
+    color: #666;
+    line-height: 1.7;
+}
+
+
+/* ============================================================
+   SECTION 04 — SHARED BUTTONS
+
+   PURPOSE:
+   Provide consistent styling for primary actions.
+
+   USED BY:
+   - Add New Address
+   - Save Address
+   - Save Changes
+   - Sign In
+   ============================================================ */
+
+.lc-address-button {
+    display: inline-block;
+    padding: 16px 34px;
+
+    border: 0;
+    border-radius: 0;
+
+    background: #181818;
+    color: #fff;
+
+    font-family: inherit;
+    font-size: 12px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    text-decoration: none;
+
+    cursor: pointer;
+}
+
+.lc-address-button:hover {
+    background: #333;
+}
+
+.lc-address-button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.lc-address-button:focus-visible {
+    outline: 2px solid #181818;
+    outline-offset: 4px;
+}
+
+
+/* ============================================================
+   SECTION 05 — ADDRESS TOOLBAR
+
+   PURPOSE:
+   Position the Add New Address button above the address list.
+   ============================================================ */
+
+.lc-address-toolbar {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 28px;
+}
+
+
+/* ============================================================
+   SECTION 06 — ADDRESS CARDS
+
+   PURPOSE:
+   Display saved delivery addresses in a responsive grid.
+   ============================================================ */
+
+.lc-address-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+}
+
+.lc-address-card {
+    background: #fff;
+    border: 1px solid #dedbd6;
+    padding: 32px;
+}
+
+.lc-address-card h2 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 26px;
+    font-weight: 400;
+    margin: 0 0 24px;
+}
+
+.lc-address-recipient {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 14px;
+}
+
+
+/* ============================================================
+   SECTION 07 — DELIVERY DETAILS
+
+   PURPOSE:
+   Display street, apartment, city, region, postal code,
+   country code, and optional phone number.
+   ============================================================ */
+
+.lc-address-details {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+
+    color: #555;
+    font-size: 14px;
+    font-style: normal;
+    line-height: 1.5;
+}
+
+
+/* ============================================================
+   SECTION 08 — ADDRESS CARD ACTIONS
+
+   PURPOSE:
+   Display Edit Address and Delete Address buttons.
+
+   NOTE:
+   Both buttons share one action container.
+   ============================================================ */
+
+.lc-address-card-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 24px;
+
+    margin-top: 26px;
+    padding-top: 18px;
+
+    border-top: 1px solid #e8e5e0;
+}
+
+/* SECTION 08.1 — EDIT ADDRESS BUTTON */
+
+.lc-address-edit {
+    padding: 0;
+    border: 0;
+    background: transparent;
+
+    color: #181818;
+    font: inherit;
+    font-size: 13px;
+
+    text-decoration: underline;
+    text-underline-offset: 4px;
+
+    cursor: pointer;
+}
+
+.lc-address-edit:hover {
+    color: #666;
+}
+
+.lc-address-edit:focus-visible {
+    outline: 2px solid #181818;
+    outline-offset: 5px;
+}
+
+/* SECTION 08.2 — DELETE ADDRESS BUTTON */
+
+.lc-address-delete {
+    padding: 0;
+    border: 0;
+    background: transparent;
+
+    color: #923434;
+    font: inherit;
+    font-size: 13px;
+
+    text-decoration: underline;
+    text-underline-offset: 4px;
+
+    cursor: pointer;
+}
+
+.lc-address-delete:hover {
+    color: #641c1c;
+}
+
+/* SECTION 08.3 — DISABLED ACTIONS */
+
+.lc-address-edit:disabled,
+.lc-address-delete:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.lc-address-delete:focus-visible {
+    outline: 2px solid #181818;
+    outline-offset: 4px;
+}
+
+
+/* ============================================================
+   SECTION 09 — DELETE CONFIRMATION PANEL
+
+   PURPOSE:
+   Prevent accidental address deletion.
+
+   FLOW:
+   Delete Address -> Confirmation -> Confirm Delete
+   ============================================================ */
+
+/* SECTION 09.1 — CONFIRMATION CONTAINER */
+
+.lc-address-delete-confirm {
+    margin-top: 22px;
+    padding: 22px;
+
+    border: 1px solid #e5d5d3;
+    background: #faf6f5;
+}
+
+/* SECTION 09.2 — CONFIRMATION TEXT */
+
+.lc-address-delete-title {
+    margin: 0 0 10px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.lc-address-delete-description {
+    margin: 0;
+
+    color: #666;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+/* SECTION 09.3 — CONFIRMATION ACTION LAYOUT */
+
+.lc-address-delete-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+
+    margin-top: 24px;
+}
+
+/* SECTION 09.4 — CONFIRM DELETE BUTTON */
+
+.lc-address-confirm-delete {
+    padding: 13px 20px;
+
+    border: 0;
+    border-radius: 0;
+
+    background: #923434;
+    color: #fff;
+
+    font: inherit;
+    font-size: 12px;
+    letter-spacing: 0.6px;
+
+    cursor: pointer;
+}
+
+.lc-address-confirm-delete:hover {
+    background: #722727;
+}
+
+.lc-address-confirm-delete:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.lc-address-confirm-delete:focus-visible {
+    outline: 2px solid #181818;
+    outline-offset: 4px;
+}
+
+
+/* ============================================================
+   SECTION 10 — ADDRESS FORM
+
+   PURPOSE:
+   Shared styling for adding and editing customer addresses.
+
+   USED BY:
+   AddressForm.tsx
+   ============================================================ */
+
+/* SECTION 10.1 — FORM CONTAINER */
+
+.lc-address-form {
+    background: #fff;
+    border: 1px solid #dedbd6;
+
+    padding: 34px;
+    margin-bottom: 32px;
+}
+
+/* SECTION 10.2 — FORM TITLE */
+
+.lc-address-form h2 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 30px;
+    font-weight: 400;
+
+    margin: 0 0 30px;
+}
+
+/* SECTION 10.3 — FORM GRID */
+
+.lc-address-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+}
+
+
+/* ============================================================
+   SECTION 11 — FORM FIELDS
+
+   PURPOSE:
+   Style labels and text inputs consistently.
+   ============================================================ */
+
+/* SECTION 11.1 — FIELD CONTAINER */
+
+.lc-address-field {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    min-width: 0;
+}
+
+/* SECTION 11.2 — FIELD LABEL */
+
+.lc-address-field label {
+    font-size: 13px;
+}
+
+/* SECTION 11.3 — INPUT ELEMENTS */
+
+.lc-address-field input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+
+    padding: 14px;
+
+    border: 1px solid #cfcac3;
+    border-radius: 0;
+
+    background: #fff;
+    color: #181818;
+
+    font: inherit;
+    font-size: 14px;
+}
+
+/* SECTION 11.4 — KEYBOARD FOCUS */
+
+.lc-address-field input:focus-visible {
+    outline: 2px solid #181818;
+    outline-offset: 2px;
+}
+
+
+/* ============================================================
+   SECTION 12 — FORM ACTIONS
+
+   PURPOSE:
+   Style Save Address, Save Changes, and Cancel controls.
+   ============================================================ */
+
+/* SECTION 12.1 — ACTION CONTAINER */
+
+.lc-address-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 18px;
+
+    margin-top: 32px;
+}
+
+/* SECTION 12.2 — CANCEL BUTTON */
+
+.lc-address-cancel {
+    padding: 0;
+    border: 0;
+    background: transparent;
+
+    color: #333;
+    font: inherit;
+    font-size: 13px;
+
+    text-decoration: underline;
+    text-underline-offset: 4px;
+
+    cursor: pointer;
+}
+
+.lc-address-cancel:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.lc-address-cancel:focus-visible {
+    outline: 2px solid #181818;
+    outline-offset: 4px;
+}
+
+
+/* ============================================================
+   SECTION 13 — EMPTY AND ERROR STATES
+
+   PURPOSE:
+   Display an empty Address Book or API error messages.
+   ============================================================ */
+
+/* SECTION 13.1 — EMPTY STATE CONTAINER */
+
+.lc-address-empty {
+    border: 1px solid #dedbd6;
+    background: #fff;
+
+    padding: 48px 32px;
+    text-align: center;
+}
+
+/* SECTION 13.2 — EMPTY STATE TITLE */
+
+.lc-address-empty h2 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 30px;
+    font-weight: 400;
+}
+
+/* SECTION 13.3 — EMPTY STATE DESCRIPTION */
+
+.lc-address-empty p {
+    margin: 18px 0 28px;
+    color: #666;
+}
+
+/* SECTION 13.4 — ERROR MESSAGES */
+
+.lc-address-error {
+    color: #a32626;
+}
+
+
+/* ============================================================
+   SECTION 14 — MOBILE RESPONSIVENESS
+
+   PURPOSE:
+   Adapt layouts and forms to smaller screens.
+
+   BREAKPOINT:
+   700px and below.
+   ============================================================ */
+
+@media (max-width: 700px) {
+
+    /* SECTION 14.1 — PAGE SPACING */
+
+    .lc-address-page {
+        padding: 40px 20px 72px;
+    }
+
+    /* SECTION 14.2 — BACK NAVIGATION */
+
+    .lc-address-back {
+        margin-bottom: 40px;
+    }
+
+    /* SECTION 14.3 — ADDRESS CARDS */
+
+    .lc-address-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .lc-address-card {
+        padding: 25px;
+    }
+
+    /* SECTION 14.4 — EMPTY STATE */
+
+    .lc-address-empty {
+        padding: 35px 20px;
+    }
+
+    /* SECTION 14.5 — FORM CONTAINER */
+
+    .lc-address-form {
+        padding: 24px 18px;
+    }
+
+    /* SECTION 14.6 — FORM GRID */
+
+    .lc-address-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    /* SECTION 14.7 — ADD ADDRESS TOOLBAR */
+
+    .lc-address-toolbar {
+        justify-content: stretch;
+    }
+
+    .lc-address-toolbar .lc-address-button {
+        width: 100%;
+    }
+
+    /* SECTION 14.8 — DELETE CONFIRMATION */
+
+    .lc-address-delete-confirm {
+        padding: 18px;
+    }
+}
+
+/*
+ * ============================================================
+ * END OF FILE
+ * LOUIS CLUVON — CUSTOMER ADDRESS BOOK
+ * ============================================================
+ */

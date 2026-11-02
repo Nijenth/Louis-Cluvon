@@ -122,6 +122,14 @@ export default function AccountPage() {
                             Continue Shopping
                         </Link>
 
+                        {/* SECTION: ADDRESS BOOK NAVIGATION */}
+                        <Link
+                            to="/account/addresses"
+                            className="lc-auth-submit"
+                        >
+                            Manage Addresses
+                        </Link>
+
                         {/* SECTION 4.5: LOGOUT ERRORS */}
                         {error && (
                             <p className="lc-auth-error" role="alert">

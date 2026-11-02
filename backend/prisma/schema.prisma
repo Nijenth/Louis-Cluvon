@@ -278,6 +278,14 @@ model User {
   // Example: laptop + phone.
   sessions AuthSession[]
 
+// ============================================================
+// SECTION: CUSTOMER SAVED ADDRESSES
+//
+// One customer can save multiple delivery addresses.
+// ============================================================
+
+addresses CustomerAddress[]
+
   // Automatically managed timestamps.
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -300,7 +308,7 @@ model AuthSession {
   // Foreign key connecting the session to its customer.
   userId String
 
-  // ==========================================================
+// ==========================================================
 // SECTION: AUTHENTICATION SESSION → CUSTOMER RELATIONSHIP
 //
 // Each authentication session belongs to one User.
@@ -325,4 +333,88 @@ user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   // Efficient session queries and cleanup.
   @@index([userId])
   @@index([expiresAt])
+}
+
+/// ============================================================
+/// SECTION 11: CUSTOMER SAVED ADDRESSES
+///
+/// PURPOSE:
+/// Store delivery addresses belonging to registered customers.
+///
+/// SECURITY:
+/// Each address belongs to exactly one customer.
+/// Express must verify ownership before allowing access.
+///
+/// International support:
+/// Postal codes and telephone numbers are strings,
+/// because their formats vary between countries.
+/// ============================================================
+
+model CustomerAddress {
+
+  // ==========================================================
+  // SECTION 1: ADDRESS IDENTIFIER
+  // ==========================================================
+
+  id String @id @default(cuid())
+
+  // ==========================================================
+  // SECTION 2: CUSTOMER RELATIONSHIP
+  //
+  // userId identifies the customer who owns this address.
+  // Deleting a customer also deletes their saved addresses.
+  // ==========================================================
+
+  userId String
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // ==========================================================
+  // SECTION 3: RECIPIENT INFORMATION
+  // ==========================================================
+
+  // Example: "Home", "Office", "Parents".
+  label String?
+
+  // Name of the person receiving the delivery.
+  recipientName String
+
+  // Optional contact telephone number.
+  phone String?
+
+  // ==========================================================
+  // SECTION 4: DELIVERY ADDRESS
+  // ==========================================================
+
+  // Example: "24 Regent Street".
+  line1 String
+
+  // Apartment, suite or building details.
+  line2 String?
+
+  city String
+
+  // State, province or region.
+  region String?
+
+  // String supports postal codes such as SW1A 1AA.
+  postalCode String
+
+  // Two-letter country code, for example IN, GB, US.
+  countryCode String @db.VarChar(2)
+
+  // ==========================================================
+  // SECTION 5: TIMESTAMPS
+  // ==========================================================
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // ==========================================================
+  // SECTION 6: DATABASE INDEX
+  //
+  // Helps Prisma retrieve addresses owned by one customer.
+  // ==========================================================
+
+  @@index([userId])
 }

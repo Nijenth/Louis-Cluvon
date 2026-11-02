@@ -39,6 +39,9 @@ import { AuthProvider } from "./auth/AuthProvider";
 // SECTION: CUSTOMER ACCOUNT PAGE
 import AccountPage from "./pages/AccountPage";
 
+// SECTION: CUSTOMER ADDRESS BOOK
+import AddressBookPage from "./pages/AddressBookPage";
+
 // SECTION 4: Route configuration.
 function App() {
   const { pathname } = useLocation();
@@ -75,6 +78,12 @@ function App() {
 
           {/* SECTION: CUSTOMER ACCOUNT ROUTE */}
           <Route path="/account" element={<AccountPage />} />
+
+          {/* SECTION: CUSTOMER SAVED ADDRESSES */}
+          <Route
+            path="/account/addresses"
+            element={<AddressBookPage />}
+          />
 
         </Routes>
       </CartProvider>
