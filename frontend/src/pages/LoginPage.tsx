@@ -29,6 +29,9 @@ import "./LoginPage.css";
 // SECTION: SHARED AUTHENTICATION STATE
 import { useAuth } from "../auth/AuthContext";
 
+// SECTION: GUEST SHOPPING BAG MERGE
+import { mergeGuestCart } from "../api/cart";
+
 // ============================================================
 // SECTION 2: CUSTOMER LOGIN COMPONENT
 // ============================================================
@@ -44,6 +47,11 @@ export default function LoginPage() {
     // SECTION 2.2: REQUEST STATE
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
+
+    // SECTION: CART MERGE WARNING
+    // Login can succeed even if transferring guest items fails.
+    const [cartMergeWarning, setCartMergeWarning] =
+        useState<string | null>(null);
 
     // SECTION 2.3: AUTHENTICATED CUSTOMER
     const [customer, setCustomer] = useState<AuthUser | null>(
@@ -75,14 +83,49 @@ export default function LoginPage() {
                 password,
             });
 
-            // Store only safe customer information in React.
-            setCustomer(response.user);
 
-            // Refresh the shared customer identity in the site header.
+            // ==================================================
+            // SECTION 3.1: MERGE GUEST ITEMS AFTER LOGIN
+            //
+            // The login request has succeeded at this point.
+            // The browser now has its authenticated cookie.
+            //
+            // Attempt merging before refreshing AuthProvider,
+            // so CartProvider fetches the merged customer cart.
+            // ==================================================
+
+            setCartMergeWarning(null);
+
+            try {
+                await mergeGuestCart();
+            } catch (mergeError) {
+
+                // IMPORTANT:
+                // A merge failure must not be reported as a
+                // login failure. The customer is authenticated.
+                setCartMergeWarning(
+                    mergeError instanceof Error
+                        ? mergeError.message
+                        : "Your guest shopping bag could not be merged.",
+                );
+            }
+
+            // ==================================================
+            // SECTION 3.2: REFRESH SHARED AUTHENTICATION
+            //
+            // AuthProvider updates the current customer.
+            // CartProvider reacts to the new customer ID and
+            // requests the correct shopping-bag count.
+            // ==================================================
+
             await refreshAuth();
 
-            // Clear the password from React state.
+            // SECTION 3.3: DISPLAY LOGIN SUCCESS
+            setCustomer(response.user);
+
+            // SECTION 3.4: CLEAR PASSWORD FROM REACT STATE
             setPassword("");
+
 
         } catch (err) {
             setError(
@@ -129,6 +172,13 @@ export default function LoginPage() {
                 {customer ? (
 
                     <div className="lc-auth-success" role="status">
+
+                        {/* SECTION: DISPLAY CART MERGE WARNINGS */}
+                        {cartMergeWarning && (
+                            <p className="lc-auth-error" role="alert">
+                                {cartMergeWarning}
+                            </p>
+                        )}
 
                         <p>
                             Signed in as <strong>{customer.email}</strong>

@@ -197,25 +197,82 @@ model ProductImage {
 /// A cart expires so abandoned guest carts can be cleaned up.
 /// ============================================================
 
+/// ============================================================
+/// SECTION 7: SHOPPING CART — GUEST AND CUSTOMER
+///
+/// PURPOSE:
+/// Support anonymous and registered customer shopping bags
+/// using the same database table.
+///
+/// OWNERSHIP:
+/// - Guest cart: guestTokenHash is set.
+/// - Customer cart: userId is set.
+///
+/// A cart must have exactly one owner.
+/// A database CHECK constraint will enforce this.
+///
+/// SECURITY:
+/// Never accept a cart owner ID directly from React.
+/// ============================================================
+
 model Cart {
-  // Internal database identifier.
+
+  // ==========================================================
+  // SECTION 1: CART IDENTIFIER
+  // ==========================================================
+
   id String @id @default(cuid())
 
-  // Hash of the secret used to identify the guest's cart.
-  // Never store the raw bearer token here.
-  guestTokenHash String @unique @db.VarChar(64)
+  // ==========================================================
+  // SECTION 2: GUEST CART OWNERSHIP
+  //
+  // Guest carts use a SHA-256 hashed secret cookie.
+  // Null for authenticated customer carts.
+  // ==========================================================
 
-  // Expiration time assigned by the backend.
-  expiresAt DateTime
+  guestTokenHash String? @unique @db.VarChar(64)
 
-  // One cart can contain multiple items.
+  // Guest carts expire after a defined period.
+  // Account carts do not require this guest expiration.
+  expiresAt DateTime?
+
+  // ==========================================================
+  // SECTION 3: REGISTERED CUSTOMER OWNERSHIP
+  //
+  // userId connects the cart to a registered customer.
+  // Null for guest carts.
+  //
+  // @unique prevents multiple account carts for one user.
+  // ==========================================================
+
+  userId String? @unique
+
+// SECTION: CUSTOMER CART RELATIONSHIP
+// Each registered customer can own one persistent cart.
+// Deleting the customer also deletes their associated cart.
+
+user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // ==========================================================
+  // SECTION 4: CART ITEMS
+  //
+  // Both guest and customer carts use the existing CartItem
+  // model. No changes to CartItem are necessary.
+  // ==========================================================
+
   items CartItem[]
 
-  // Automatically managed timestamps.
+  // ==========================================================
+  // SECTION 5: TIMESTAMPS
+  // ==========================================================
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  // Helps find expired carts for cleanup.
+  // ==========================================================
+  // SECTION 6: GUEST CART CLEANUP INDEX
+  // ==========================================================
+
   @@index([expiresAt])
 }
 
@@ -285,6 +342,15 @@ model User {
 // ============================================================
 
 addresses CustomerAddress[]
+
+// ============================================================
+// SECTION: PERSISTENT CUSTOMER SHOPPING CART
+//
+// One registered customer can own at most one active cart.
+// The cart is optional until the customer starts shopping.
+// ============================================================
+
+cart Cart?
 
   // Automatically managed timestamps.
   createdAt DateTime @default(now())

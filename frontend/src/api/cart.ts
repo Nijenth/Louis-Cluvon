@@ -144,3 +144,63 @@ export async function removeCartItem(
   // Refresh the cart to get the remaining products.
   return getCart();
 }
+
+
+// ============================================================
+// SECTION 7: MERGE GUEST CART INTO CUSTOMER CART
+//
+// ENDPOINT: POST /api/cart/merge
+//
+// PURPOSE:
+// Transfer an existing guest shopping bag into the
+// currently authenticated customer's persistent cart.
+//
+// SECURITY:
+// - Cookies are sent automatically.
+// - No userId is sent from React.
+// - Express determines the customer from the login session.
+// ============================================================
+
+export type CartMergeResponse = {
+  merged: boolean;
+  mergedVariants: number;
+};
+
+export async function mergeGuestCart(): Promise<CartMergeResponse> {
+
+  // SECTION 7.1: REQUEST SERVER-SIDE CART MERGE
+  const response = await fetch("/api/cart/merge", {
+    method: "POST",
+    credentials: "same-origin",
+  });
+
+  // SECTION 7.2: HANDLE STOCK OR QUANTITY CONFLICTS
+  if (response.status === 409) {
+    throw new Error(
+      "Your guest bag could not be merged because of stock or quantity limits. Your guest items were preserved.",
+    );
+  }
+
+  // SECTION 7.3: HANDLE OTHER REQUEST FAILURES
+  if (!response.ok) {
+    throw new Error(
+      "The guest bag merge could not be completed or confirmed. Please check your shopping bag.",
+    );
+  }
+
+  // SECTION 7.4: VALIDATE THE SERVER RESPONSE
+  const result: unknown = await response.json();
+
+  if (
+    typeof result !== "object" ||
+    result === null ||
+    !("merged" in result) ||
+    typeof result.merged !== "boolean" ||
+    !("mergedVariants" in result) ||
+    typeof result.mergedVariants !== "number"
+  ) {
+    throw new Error("Invalid cart merge response.");
+  }
+
+  return result as CartMergeResponse;
+}
