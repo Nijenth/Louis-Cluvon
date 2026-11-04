@@ -37,6 +37,20 @@ import authRouter from "./routes/auth.js";
 // ============================================================
 
 import accountRouter from "./routes/account.js";
+
+// ============================================================
+// SECTION: CUSTOMER ORDERS API IMPORT
+// ============================================================
+
+import ordersRouter from "./routes/orders.js";
+
+// ============================================================
+// SECTION: AUTOMATIC RESERVATION EXPIRATION CLEANUP
+// ============================================================
+
+import { startReservationCleanupScheduler }
+  from "./checkout/startReservationCleanupScheduler.js";
+
 // ============================================================
 // SECTION 2: SERVER CONFIGURATION
 // ============================================================
@@ -103,11 +117,31 @@ app.use("/api/auth", authRouter);
 app.use("/api/account", accountRouter);
 
 // ============================================================
+// SECTION: REGISTER CUSTOMER ORDERS API
+//
+// All customer order requests begin with /api/orders.
+// ============================================================
+
+app.use("/api/orders", ordersRouter);
+
+// ============================================================
 // SECTION 4: START SERVER
 // ============================================================
 
-// Start listening for HTTP requests on the configured port.
+// ============================================================
+// SECTION 4: START SERVER AND RESERVATION SCHEDULER
+//
+// PURPOSE:
+// Start Express first, then enable periodic reservation
+// cleanup in the development environment.
+// ============================================================
+
 app.listen(PORT, () => {
-  // This message appears in Cursor's terminal when listening starts.
+
+  // SECTION 4.1: CONFIRM EXPRESS STARTUP
   console.log(`Louis Cluvon API running on port ${PORT}`);
+
+  // SECTION 4.2: START AUTOMATIC EXPIRATION CLEANUP
+  startReservationCleanupScheduler();
+
 });

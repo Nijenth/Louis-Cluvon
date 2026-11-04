@@ -45,6 +45,15 @@ import {
   CartMergeConflictError,
 } from "../cart/mergeGuestCart.js";
 
+// ============================================================
+// SECTION: CUSTOMER CART CONCURRENCY PROTECTION
+//
+// PURPOSE:
+// Coordinate authenticated cart mutations with checkout.
+// ============================================================
+
+import { withCustomerCartLock } from "../cart/withCustomerCartLock.js";
+
 // SECTION 2: CREATE ROUTER
 const router = Router();
 
@@ -65,6 +74,8 @@ router.get("/", async (req, res) => {
     // authentication session, not a browser-supplied user ID.
     // ========================================================
     const customerId = await resolveCustomerId(req);
+
+
     // ========================================================
     // SECTION 3.2: IDENTIFY A GUEST WHEN NOT LOGGED IN
     //
@@ -297,128 +308,230 @@ router.post("/items", async (req, res) => {
 
     const customerId = await resolveCustomerId(req);
 
+
+    // ==========================================================
+    // SECTION 4.5: AUTHENTICATED CUSTOMER CART MUTATION
+    //
+    // PURPOSE:
+    // Serialize cart changes with checkout and guest-cart merge.
+    //
+    // CRITICAL:
+    // Every database read and write in this branch uses tx.
+    // Guest-cart operations below remain unchanged.
+    // ==========================================================
+
     if (customerId) {
 
-      // ==========================================================
-      // SECTION 4.5.1: FIND CUSTOMER'S EXISTING CART
-      //
-      // userId is unique, so each customer has at most one cart.
-      // ==========================================================
+      // --------------------------------------------------------
+      // SECTION 4.5.1: ACQUIRE CUSTOMER TRANSACTION LOCK
+      // --------------------------------------------------------
 
-      const customerCart = await prisma.cart.findUnique({
-        where: {
-          userId: customerId,
-        },
-        select: {
-          id: true,
-        },
-      });
+      const result = await withCustomerCartLock(
+        customerId,
+        async (tx) => {
 
-      // ==========================================================
-      // SECTION 4.5.2: CREATE CUSTOMER CART IF MISSING
-      //
-      // No guest token or guest expiration is required.
-      // The customer relationship identifies the owner.
-      // ==========================================================
+          // ----------------------------------------------------
+          // SECTION 4.5.2: RECHECK PRODUCT AND INVENTORY
+          //
+          // Do not rely only on the earlier stock check.
+          // Inventory may change between requests.
+          // ----------------------------------------------------
 
-      if (!customerCart) {
-        await prisma.cart.create({
-          data: {
-            userId: customerId,
+          const freshVariant =
+            await tx.productVariant.findUnique({
+              where: { sku },
 
-            items: {
-              create: {
-                variantId: variant.id,
+              select: {
+                id: true,
+
+                product: {
+                  select: {
+                    isPublished: true,
+                  },
+                },
+
+                inventory: {
+                  select: {
+                    onHand: true,
+                    reserved: true,
+                  },
+                },
+              },
+            });
+
+          if (
+            !freshVariant ||
+            !freshVariant.product.isPublished
+          ) {
+            return {
+              status: 404,
+              body: {
+                error: "Product variant not found",
+              },
+            };
+          }
+
+          const freshAvailable = Math.max(
+            0,
+            (freshVariant.inventory?.onHand ?? 0) -
+            (freshVariant.inventory?.reserved ?? 0),
+          );
+
+          if (freshAvailable < quantity) {
+            return {
+              status: 409,
+              body: {
+                error: "Insufficient stock",
+              },
+            };
+          }
+
+          // ----------------------------------------------------
+          // SECTION 4.5.3: FIND CUSTOMER'S PERSISTENT CART
+          // ----------------------------------------------------
+
+          const customerCart = await tx.cart.findUnique({
+            where: {
+              userId: customerId,
+            },
+
+            select: {
+              id: true,
+            },
+          });
+
+          // ----------------------------------------------------
+          // SECTION 4.5.4: CREATE CART IF CUSTOMER HAS NONE
+          //
+          // The new cart and its first item are created
+          // within the locked transaction.
+          // ----------------------------------------------------
+
+          if (!customerCart) {
+            await tx.cart.create({
+              data: {
+                userId: customerId,
+
+                items: {
+                  create: {
+                    variantId: freshVariant.id,
+                    quantity,
+                  },
+                },
+              },
+            });
+
+            return {
+              status: 201,
+              body: {
+                message: "Added to bag",
+                sku,
                 quantity,
               },
+            };
+          }
+
+          // ----------------------------------------------------
+          // SECTION 4.5.5: READ EXISTING VARIANT QUANTITY
+          //
+          // This read occurs while holding the customer lock.
+          // ----------------------------------------------------
+
+          const existingItem =
+            await tx.cartItem.findUnique({
+              where: {
+                cartId_variantId: {
+                  cartId: customerCart.id,
+                  variantId: freshVariant.id,
+                },
+              },
+
+              select: {
+                quantity: true,
+              },
+            });
+
+          const newQuantity =
+            (existingItem?.quantity ?? 0) + quantity;
+
+          // ----------------------------------------------------
+          // SECTION 4.5.6: VALIDATE COMBINED QUANTITY
+          //
+          // Enforce our existing 10-unit cart limit
+          // and the current available inventory.
+          // ----------------------------------------------------
+
+          if (
+            newQuantity > 10 ||
+            newQuantity > freshAvailable
+          ) {
+            return {
+              status: 409,
+              body: {
+                error:
+                  "Requested quantity exceeds available stock or cart limit",
+              },
+            };
+          }
+
+          // ----------------------------------------------------
+          // SECTION 4.5.7: CREATE OR INCREMENT CART ITEM
+          //
+          // The read, validation, and write all belong
+          // to the same locked transaction.
+          // ----------------------------------------------------
+
+          const savedItem = await tx.cartItem.upsert({
+            where: {
+              cartId_variantId: {
+                cartId: customerCart.id,
+                variantId: freshVariant.id,
+              },
             },
-          },
-        });
 
-        res.status(201).json({
-          message: "Added to bag",
-          sku,
-          quantity,
-        });
+            create: {
+              cartId: customerCart.id,
+              variantId: freshVariant.id,
+              quantity,
+            },
 
-        return;
-      }
+            update: {
+              quantity: {
+                increment: quantity,
+              },
+            },
 
-      // ==========================================================
-      // SECTION 4.5.3: CHECK EXISTING VARIANT QUANTITY
+            select: {
+              quantity: true,
+            },
+          });
+
+          // ----------------------------------------------------
+          // SECTION 4.5.8: RETURN SUCCESS RESULT
+          // ----------------------------------------------------
+
+          return {
+            status: 200,
+            body: {
+              message: "Added to bag",
+              sku,
+              quantity: savedItem.quantity,
+            },
+          };
+        },
+      );
+
+      // --------------------------------------------------------
+      // SECTION 4.5.9: SEND HTTP RESPONSE
       //
-      // Prevent exceeding the per-variant cart limit
-      // or currently available inventory.
-      // ==========================================================
+      // This happens after the transaction finishes.
+      // --------------------------------------------------------
 
-      const existingItem = await prisma.cartItem.findUnique({
-        where: {
-          cartId_variantId: {
-            cartId: customerCart.id,
-            variantId: variant.id,
-          },
-        },
-
-        select: {
-          quantity: true,
-        },
-      });
-
-      const newQuantity =
-        (existingItem?.quantity ?? 0) + quantity;
-
-      if (newQuantity > 10 || newQuantity > available) {
-        res.status(409).json({
-          error: "Requested quantity exceeds available stock or cart limit",
-        });
-
-        return;
-      }
-
-      // ==========================================================
-      // SECTION 4.5.4: SAVE CUSTOMER CART ITEM
-      //
-      // Existing variant: increment quantity.
-      // New variant: create cart item.
-      // ==========================================================
-
-      const savedItem = await prisma.cartItem.upsert({
-        where: {
-          cartId_variantId: {
-            cartId: customerCart.id,
-            variantId: variant.id,
-          },
-        },
-
-        create: {
-          cartId: customerCart.id,
-          variantId: variant.id,
-          quantity,
-        },
-
-        update: {
-          quantity: {
-            increment: quantity,
-          },
-        },
-
-        select: {
-          quantity: true,
-        },
-      });
-
-      // ==========================================================
-      // SECTION 4.5.5: RETURN SUCCESS
-      // ==========================================================
-
-      res.status(200).json({
-        message: "Added to bag",
-        sku,
-        quantity: savedItem.quantity,
-      });
+      res.status(result.status).json(result.body);
 
       return;
     }
+
 
     // ============================================================
     // SECTION 4.6: CONTINUE TO EXISTING GUEST-CART LOGIC
@@ -618,6 +731,195 @@ router.patch("/items/:itemId", async (req, res) => {
     const customerId = await resolveCustomerId(req);
 
     // ==========================================================
+    // SECTION 5.3.1: AUTHENTICATED CUSTOMER PATCH
+    //
+    // PURPOSE:
+    // Protect cart quantity changes from concurrent checkout
+    // and other authenticated cart mutations.
+    //
+    // IMPORTANT:
+    // The customer's cart must be read and modified using
+    // the same transaction client (tx).
+    //
+    // Guest shoppers continue to the existing code below.
+    // ==========================================================
+
+    if (customerId) {
+
+      // --------------------------------------------------------
+      // SECTION 5.3.2: ACQUIRE CUSTOMER TRANSACTION LOCK
+      // --------------------------------------------------------
+
+      const result = await withCustomerCartLock(
+        customerId,
+        async (tx) => {
+
+          // ----------------------------------------------------
+          // SECTION 5.3.3: FIND THE CUSTOMER'S CART
+          //
+          // userId comes from the authenticated session.
+          // ----------------------------------------------------
+
+          const customerCart = await tx.cart.findUnique({
+            where: {
+              userId: customerId,
+            },
+            select: {
+              id: true,
+            },
+          });
+
+          if (!customerCart) {
+            return {
+              status: 404,
+              body: {
+                error: "Shopping cart not found or expired",
+              },
+            };
+          }
+
+          // ----------------------------------------------------
+          // SECTION 5.3.4: VERIFY CART ITEM OWNERSHIP
+          //
+          // The item must belong to this customer's cart.
+          // Knowing another customer's item ID is insufficient.
+          // ----------------------------------------------------
+
+          const item = await tx.cartItem.findFirst({
+            where: {
+              id: itemId,
+              cartId: customerCart.id,
+            },
+
+            select: {
+              id: true,
+
+              variant: {
+                select: {
+                  sku: true,
+
+                  product: {
+                    select: {
+                      isPublished: true,
+                    },
+                  },
+
+                  inventory: {
+                    select: {
+                      onHand: true,
+                      reserved: true,
+                    },
+                  },
+                },
+              },
+            },
+          });
+
+          if (!item) {
+            return {
+              status: 404,
+              body: {
+                error: "Cart item not found",
+              },
+            };
+          }
+
+          // ----------------------------------------------------
+          // SECTION 5.3.5: VERIFY PRODUCT AVAILABILITY
+          //
+          // Unpublished products cannot be purchased.
+          // ----------------------------------------------------
+
+          if (!item.variant.product.isPublished) {
+            return {
+              status: 409,
+              body: {
+                error: "Product is no longer available",
+              },
+            };
+          }
+
+          // ----------------------------------------------------
+          // SECTION 5.3.6: CALCULATE AVAILABLE STOCK
+          //
+          // Available = onHand - reserved.
+          //
+          // This validates the cart quantity, but it does not
+          // reserve inventory. Checkout will handle reservations.
+          // ----------------------------------------------------
+
+          const available = Math.max(
+            0,
+            (item.variant.inventory?.onHand ?? 0) -
+            (item.variant.inventory?.reserved ?? 0),
+          );
+
+          if (quantity > available) {
+            return {
+              status: 409,
+              body: {
+                error: "Requested quantity exceeds available stock",
+              },
+            };
+          }
+
+          // ----------------------------------------------------
+          // SECTION 5.3.7: UPDATE CART ITEM QUANTITY
+          //
+          // SECURITY:
+          // Keep cartId in the update condition.
+          //
+          // CONCURRENCY:
+          // This write occurs while holding the customer lock.
+          // ----------------------------------------------------
+
+          const updated = await tx.cartItem.updateMany({
+            where: {
+              id: itemId,
+              cartId: customerCart.id,
+            },
+
+            data: {
+              quantity,
+            },
+          });
+
+          if (updated.count !== 1) {
+            return {
+              status: 404,
+              body: {
+                error: "Cart item not found",
+              },
+            };
+          }
+
+          // ----------------------------------------------------
+          // SECTION 5.3.8: RETURN SUCCESS
+          // ----------------------------------------------------
+
+          return {
+            status: 200,
+            body: {
+              message: "Cart quantity updated",
+              sku: item.variant.sku,
+              quantity,
+            },
+          };
+        },
+      );
+
+      // --------------------------------------------------------
+      // SECTION 5.3.9: SEND RESPONSE AFTER TRANSACTION
+      //
+      // The lock has been released when this completes.
+      // --------------------------------------------------------
+
+      res.status(result.status).json(result.body);
+
+      return;
+    }
+
+    // ==========================================================
     // SECTION 5.4: FIND THE SHOPPER'S CART
     //
     // Registered customer -> Look up by verified userId.
@@ -815,6 +1117,110 @@ router.delete("/items/:itemId", async (req, res) => {
 
   try {
     const customerId = await resolveCustomerId(req);
+
+
+    // ==========================================================
+    // SECTION 6.3.1: AUTHENTICATED CUSTOMER DELETE
+    //
+    // PURPOSE:
+    // Prevent cart-item deletion from racing with checkout
+    // or other authenticated cart mutations.
+    //
+    // SECURITY:
+    // Only delete items belonging to the authenticated
+    // customer's own shopping cart.
+    //
+    // Guest shoppers continue to the existing logic below.
+    // ==========================================================
+
+    if (customerId) {
+
+      // --------------------------------------------------------
+      // SECTION 6.3.2: ACQUIRE CUSTOMER TRANSACTION LOCK
+      // --------------------------------------------------------
+
+      const result = await withCustomerCartLock(
+        customerId,
+        async (tx) => {
+
+          // ----------------------------------------------------
+          // SECTION 6.3.3: FIND CUSTOMER'S CART
+          //
+          // The account ID comes from the verified session.
+          // ----------------------------------------------------
+
+          const customerCart = await tx.cart.findUnique({
+            where: {
+              userId: customerId,
+            },
+
+            select: {
+              id: true,
+            },
+          });
+
+          if (!customerCart) {
+            return {
+              status: 404,
+              body: {
+                error: "Shopping cart not found or expired",
+              },
+            };
+          }
+
+          // ----------------------------------------------------
+          // SECTION 6.3.4: DELETE ONLY THE CUSTOMER'S ITEM
+          //
+          // SECURITY:
+          // Both itemId and cartId must match.
+          //
+          // CONCURRENCY:
+          // Use tx, not the global prisma client.
+          // ----------------------------------------------------
+
+          const deleted = await tx.cartItem.deleteMany({
+            where: {
+              id: itemId,
+              cartId: customerCart.id,
+            },
+          });
+
+          // ----------------------------------------------------
+          // SECTION 6.3.5: HANDLE UNKNOWN OR FOREIGN ITEM
+          // ----------------------------------------------------
+
+          if (deleted.count !== 1) {
+            return {
+              status: 404,
+              body: {
+                error: "Cart item not found",
+              },
+            };
+          }
+
+          // ----------------------------------------------------
+          // SECTION 6.3.6: RETURN SUCCESS
+          // ----------------------------------------------------
+
+          return {
+            status: 200,
+            body: {
+              message: "Item removed from bag",
+            },
+          };
+        },
+      );
+
+      // --------------------------------------------------------
+      // SECTION 6.3.7: SEND RESPONSE AFTER TRANSACTION
+      // --------------------------------------------------------
+
+      res.status(result.status).json(result.body);
+
+      return;
+    }
+
+
 
     // ==========================================================
     // SECTION 6.4: FIND THE SHOPPER'S CART

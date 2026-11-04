@@ -1,0 +1,319 @@
+/**
+ * ============================================================
+ * LOUIS CLUVON — CUSTOMER ORDERS API
+ * File: backend/src/routes/orders.ts
+ *
+ * PURPOSE:
+ * Let authenticated customers retrieve their own orders.
+ *
+ * SECURITY:
+ * - Customer identity comes from a verified login session.
+ * - Never trust userId supplied by the browser.
+ * - Never return another customer's orders.
+ *
+ * DEBUGGING:
+ * Search "SECTION:" to find individual route responsibilities.
+ * ============================================================
+ */
+
+// ============================================================
+// SECTION 1: IMPORTS
+// ============================================================
+
+import { Router } from "express";
+
+import { prisma } from "../db/prisma.js";
+
+import { resolveCustomerId } from "../auth/customerSession.js";
+
+// ============================================================
+// SECTION: CHECKOUT REQUEST VALIDATOR IMPORT
+//
+// PURPOSE:
+// Reject malformed or unexpected checkout input.
+// ============================================================
+
+import { validateCheckoutRequest } from
+    "../checkout/validateCheckoutRequest.js";
+
+// ============================================================
+// SECTION: PENDING ORDER CREATION SERVICE
+//
+// PURPOSE:
+// Create unpaid orders and reserve inventory atomically.
+// ============================================================
+
+import {
+    createPendingOrder,
+    CheckoutRejectedError,
+} from "../checkout/createPendingOrder.js";
+
+// ============================================================
+// SECTION 2: CREATE EXPRESS ROUTER
+// ============================================================
+
+const router = Router();
+
+// ============================================================
+// SECTION 3: GET CUSTOMER ORDER HISTORY
+//
+// METHOD: GET
+// ENDPOINT: /api/orders
+//
+// PURPOSE:
+// Return recent orders belonging to the signed-in customer.
+//
+// NOTE:
+// We have no checkout endpoint yet, so new customers will
+// receive an empty array.
+// ============================================================
+
+router.get("/", async (req, res) => {
+    try {
+        // --------------------------------------------------------
+        // SECTION 3.1: VERIFY CUSTOMER SESSION
+        // --------------------------------------------------------
+
+        const customerId = await resolveCustomerId(req);
+
+        if (!customerId) {
+            return res.status(401).json({
+                error: "Authentication required",
+            });
+        }
+
+        // --------------------------------------------------------
+        // SECTION 3.2: READ CUSTOMER ORDERS
+        //
+        // SECURITY:
+        // The userId comes from our trusted session resolver.
+        // Do not take it from req.query or req.body.
+        // --------------------------------------------------------
+
+        const orders = await prisma.order.findMany({
+            where: {
+                userId: customerId,
+            },
+
+            orderBy: {
+                createdAt: "desc",
+            },
+
+            take: 20,
+
+            // Return only the fields needed for order history.
+            select: {
+                id: true,
+                orderNumber: true,
+                status: true,
+                currency: true,
+                totalAmount: true,
+                createdAt: true,
+            },
+        });
+
+        // --------------------------------------------------------
+        // SECTION 3.3: RETURN ORDER HISTORY
+        // --------------------------------------------------------
+
+        return res.status(200).json({
+            orders,
+        });
+    } catch (error) {
+
+        // ====================================================
+        // SECTION 3.4: HANDLE ORDER HISTORY ERRORS
+        //
+        // PURPOSE:
+        // Log unexpected database errors without revealing
+        // internal implementation details to customers.
+        // ====================================================
+
+        console.error("Failed to retrieve customer orders:", error);
+
+        return res.status(500).json({
+            error: "Unable to retrieve orders",
+        });
+    }
+});
+
+// ============================================================
+// SECTION: POST CUSTOMER CHECKOUT
+//
+// METHOD: POST
+// ENDPOINT: /api/orders/checkout
+//
+// PURPOSE:
+// Validate the authentication and request structure before
+// allowing customers to create an order.
+//
+// IMPORTANT:
+// This endpoint is temporarily disabled after validation.
+// The database transaction will be implemented next.
+// ============================================================
+
+router.post("/checkout", async (req, res) => {
+    // ----------------------------------------------------------
+    // SECTION 1: DISABLE RESPONSE CACHING
+    // ----------------------------------------------------------
+
+    res.set("Cache-Control", "no-store");
+
+    // ----------------------------------------------------------
+    // SECTION 2: VERIFY REQUEST ORIGIN
+    //
+    // SECURITY:
+    // Reject requests from unexpected browser origins.
+    // This helps protect cookie-authenticated POST requests
+    // against cross-site request forgery (CSRF).
+    // ----------------------------------------------------------
+
+    const allowedOrigin =
+        process.env.STOREFRONT_ORIGIN ??
+        (process.env.NODE_ENV === "production"
+            ? undefined
+            : "http://localhost:5173");
+
+    if (!allowedOrigin || req.get("origin") !== allowedOrigin) {
+        return res.status(403).json({
+            error: "Origin not allowed",
+        });
+    }
+
+    try {
+        // --------------------------------------------------------
+        // SECTION 3: VERIFY AUTHENTICATED CUSTOMER
+        //
+        // SECURITY:
+        // Identify the customer from their valid login session.
+        // Never accept a userId from the request body.
+        // --------------------------------------------------------
+
+        const customerId = await resolveCustomerId(req);
+
+        if (!customerId) {
+            return res.status(401).json({
+                error: "Authentication required",
+            });
+        }
+
+        // --------------------------------------------------------
+        // SECTION 4: REQUIRE JSON CONTENT TYPE
+        // --------------------------------------------------------
+
+        if (!req.is("application/json")) {
+            return res.status(415).json({
+                error: "JSON request required",
+            });
+        }
+
+        // --------------------------------------------------------
+        // SECTION 5: VALIDATE CHECKOUT REQUEST
+        //
+        // Only addressId and idempotencyKey are allowed.
+        // Prices, quantities, totals and userId are forbidden.
+        // --------------------------------------------------------
+
+        const validation = validateCheckoutRequest(req.body);
+
+        if (!validation.ok) {
+            return res.status(400).json({
+                error: validation.error,
+            });
+        }
+
+
+        // ====================================================
+        // SECTION 6: DEVELOPMENT-ONLY CHECKOUT SAFEGUARD
+        //
+        // PURPOSE:
+        // Allow pending-order testing locally while keeping
+        // production checkout disabled.
+        //
+        // IMPORTANT:
+        // PENDING_PAYMENT does not mean payment succeeded.
+        // ====================================================
+
+        if (process.env.NODE_ENV === "production") {
+            return res.status(501).json({
+                error: "Checkout is not available yet",
+            });
+        }
+
+        // ====================================================
+        // SECTION 7: CREATE PENDING ORDER
+        //
+        // The service handles:
+        // - Customer transaction locking
+        // - Idempotency
+        // - Delivery address ownership
+        // - Server-side price calculations
+        // - Atomic inventory reservation
+        // - Order and item creation
+        // - Cart clearing
+        //
+        // All database writes belong to one transaction.
+        // ====================================================
+
+        const result = await createPendingOrder(
+            customerId,
+            validation.value,
+        );
+
+        // ====================================================
+        // SECTION 8: RETURN CHECKOUT RESULT
+        //
+        // 201: A new pending order was created.
+        // 200: An earlier request with the same idempotency
+        //      key already created the order.
+        //
+        // No payment is collected by this endpoint.
+        // ====================================================
+
+        return res.status(result.repeated ? 200 : 201).json({
+            order: result.order,
+            repeated: result.repeated,
+        });
+
+
+    } catch (error) {
+
+        // ====================================================
+        // SECTION 9: HANDLE EXPECTED CHECKOUT REJECTIONS
+        //
+        // PURPOSE:
+        // Convert checkout business-rule failures into
+        // appropriate HTTP responses.
+        //
+        // EXAMPLES:
+        // 404 - Delivery address not found
+        // 409 - Empty shopping cart or insufficient stock
+        // ====================================================
+
+        if (error instanceof CheckoutRejectedError) {
+            return res.status(error.httpStatus).json({
+                error: error.message,
+            });
+        }
+
+        // ====================================================
+        // SECTION 10: HANDLE UNEXPECTED SERVER ERRORS
+        //
+        // PURPOSE:
+        // Log unexpected failures without exposing internal
+        // database or application information to customers.
+        // ====================================================
+
+        console.error("Checkout request failed:", error);
+
+        return res.status(500).json({
+            error: "Unable to process checkout",
+        });
+    }
+});
+
+// ============================================================
+// SECTION 4: EXPORT ROUTER
+// ============================================================
+
+export default router;

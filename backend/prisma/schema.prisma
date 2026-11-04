@@ -102,6 +102,10 @@ model ProductVariant {
   cartItems CartItem[]
 
   @@index([productId])
+
+  // SECTION: HISTORICAL ORDER ITEMS
+  // A product variant can appear in many orders.
+  orderItems OrderItem[]
 }
 
 /// SECTION 4: INVENTORY
@@ -355,6 +359,15 @@ cart Cart?
   // Automatically managed timestamps.
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+// ============================================================
+// SECTION: CUSTOMER ORDER HISTORY
+//
+// One customer can place multiple orders.
+// ============================================================
+
+orders Order[]
+
 }
 
 /// ============================================================
@@ -483,4 +496,168 @@ model CustomerAddress {
   // ==========================================================
 
   @@index([userId])
+}
+
+// ============================================================
+// SECTION 11: ORDER STATUS
+//
+// PURPOSE:
+// Track the lifecycle of a customer's order.
+//
+// SECURITY:
+// An order must not become CONFIRMED simply because the
+// customer submitted checkout. Payment verification comes later.
+// ============================================================
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  CONFIRMED
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+// ============================================================
+// SECTION 12: CUSTOMER ORDERS
+//
+// PURPOSE:
+// Store permanent purchase records.
+//
+// IMPORTANT:
+// Prices and shipping addresses are copied at checkout,
+// so future catalog/address changes do not alter old orders.
+// ============================================================
+
+model Order {
+  // SECTION 1: ORDER IDENTITY
+  id          String @id @default(cuid())
+  orderNumber String @unique @db.VarChar(32)
+
+  // SECTION 2: CUSTOMER OWNERSHIP
+  // Restrict prevents accidentally deleting a customer
+  // who has historical orders.
+  userId String
+  user   User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  // SECTION 3: ORDER LIFECYCLE
+  status OrderStatus @default(PENDING_PAYMENT)
+
+    // ==========================================================
+  // SECTION: CHECKOUT IDEMPOTENCY
+  //
+  // PURPOSE:
+  // Identify repeated submissions of the same checkout.
+  //
+  // SECURITY:
+  // The backend will validate this UUID-shaped request key.
+  // Uniqueness is scoped to the authenticated customer.
+  // ==========================================================
+
+  idempotencyKey String @db.VarChar(36)
+
+  // ==========================================================
+  // SECTION: INVENTORY RESERVATION EXPIRATION
+  //
+  // PURPOSE:
+  // Record when an unpaid order's inventory reservation
+  // should expire.
+  //
+  // IMPORTANT:
+  // This timestamp does not automatically release stock.
+  // We must implement expiration and release logic later.
+  // ==========================================================
+
+  reservationExpiresAt DateTime?
+
+  // SECTION 4: MONEY
+  // All monetary amounts are integer minor units (cents).
+  // Example: $4,800.00 = 480000.
+  currency       String @db.VarChar(3)
+  subtotalAmount Int
+  shippingAmount Int    @default(0)
+  taxAmount      Int    @default(0)
+  totalAmount    Int
+
+  // SECTION 5: SHIPPING ADDRESS SNAPSHOT
+  // These values are copied from CustomerAddress during
+  // checkout and remain independent of future edits.
+  shippingRecipientName String
+  shippingPhone         String?
+  shippingLine1         String
+  shippingLine2         String?
+  shippingCity          String
+  shippingRegion        String?
+  shippingPostalCode    String
+  shippingCountryCode   String @db.VarChar(2)
+
+  // SECTION 6: ORDER ITEMS
+  items OrderItem[]
+
+  // SECTION 7: TIMESTAMPS
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // SECTION 8: DATABASE INDEXES
+  // Support customer order history and administrative queries.
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+
+  // ==========================================================
+  // SECTION: PREVENT DUPLICATE CHECKOUT REQUESTS
+  //
+  // A customer cannot create two orders with the same key.
+  // ==========================================================
+
+  @@unique([userId, idempotencyKey])
+
+  // ==========================================================
+  // SECTION: FIND EXPIRED PAYMENT RESERVATIONS
+  //
+  // Helps a future cleanup worker locate unpaid orders.
+  // ==========================================================
+
+  @@index([status, reservationExpiresAt])
+
+}
+
+// ============================================================
+// SECTION 13: ORDER ITEMS
+//
+// PURPOSE:
+// Preserve exactly what the customer purchased.
+//
+// IMPORTANT:
+// Historical product names, SKUs, options, and prices must
+// remain unchanged even when the catalog is updated.
+// ============================================================
+
+model OrderItem {
+  // SECTION 1: ITEM IDENTITY
+  id String @id @default(cuid())
+
+  // SECTION 2: PARENT ORDER
+  orderId String
+  order   Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  // SECTION 3: OPTIONAL PRODUCT VARIANT REFERENCE
+  // If a catalog variant is deleted, preserve the order item
+  // and its snapshots rather than deleting purchase history.
+  variantId String?
+  variant   ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+
+  // SECTION 4: PURCHASE SNAPSHOTS
+  productName     String
+  sku             String
+  selectedOptions Json
+
+  // SECTION 5: QUANTITY AND PURCHASE PRICE
+  // These values will be calculated by the backend.
+  quantity        Int
+  unitPriceAmount Int
+  lineTotalAmount Int
+
+  // SECTION 6: DATABASE INDEXES
+  @@index([orderId])
+  @@index([variantId])
 }
