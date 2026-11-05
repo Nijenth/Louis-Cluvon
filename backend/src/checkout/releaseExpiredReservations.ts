@@ -79,7 +79,8 @@ export async function releaseExpiredReservations(): Promise<number> {
           FROM "Order"
           WHERE "status" = 'PENDING_PAYMENT'
             AND "reservationExpiresAt" IS NOT NULL
-            AND "reservationExpiresAt" <= NOW()
+            -- Compare UTC timestamps without timezone conversion.
+AND "reservationExpiresAt" <= (NOW() AT TIME ZONE 'UTC')
           ORDER BY "reservationExpiresAt", "id"
           LIMIT 1
           FOR UPDATE SKIP LOCKED

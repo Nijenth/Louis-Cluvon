@@ -39,7 +39,7 @@ import { prisma } from "../src/db/prisma.js";
 import {
     createPendingOrder,
     CheckoutRejectedError,
-  } from "../src/checkout/createPendingOrder.js";
+} from "../src/checkout/createPendingOrder.js";
 
 import { releaseExpiredReservations }
     from "../src/checkout/releaseExpiredReservations.js";
@@ -96,22 +96,37 @@ async function main() {
     );
 
     // ----------------------------------------------------------
-    // SECTION 4.2: REQUIRE A CLEAN ORDER BASELINE
+    // SECTION 4.2: VERIFY SAFE TEST BASELINE
     //
-    // The existing customer accounts and shopping carts
-    // may remain in the database.
+    // PURPOSE:
+    // Allow historical cancelled orders while ensuring
+    // no active reservations interfere with this test.
+    //
+    // SAFETY:
+    // Never delete existing customer orders or inventory.
     // ----------------------------------------------------------
 
-    const existingOrders = await prisma.order.count();
+    // Check for active unpaid orders.
+    const existingPendingOrders = await prisma.order.count({
+        where: {
+            status: "PENDING_PAYMENT",
+        },
+    });
 
+    // Check existing inventory reservations.
     const startingInventory = await prisma.inventory.aggregate({
         _sum: {
             reserved: true,
         },
     });
 
-    assert(existingOrders === 0, "Existing orders detected");
+    // Historical CANCELLED orders are allowed.
+    assert(
+        existingPendingOrders === 0,
+        "Existing pending-payment orders detected",
+    );
 
+    // No stock should already be reserved.
     assert(
         (startingInventory._sum.reserved ?? 0) === 0,
         "Existing stock reservations detected",
@@ -217,87 +232,87 @@ async function main() {
     console.log("Temporary customer created.");
 
 
-  // ==========================================================
-  // SECTION 5.1: REJECT AN UNKNOWN DELIVERY ADDRESS
-  //
-  // PURPOSE:
-  // Verify checkout rejects an address the customer does
-  // not own, without modifying orders, stock or cart items.
-  // ==========================================================
+    // ==========================================================
+    // SECTION 5.1: REJECT AN UNKNOWN DELIVERY ADDRESS
+    //
+    // PURPOSE:
+    // Verify checkout rejects an address the customer does
+    // not own, without modifying orders, stock or cart items.
+    // ==========================================================
 
-  const stockBeforeRejection =
-  await prisma.inventory.findUnique({
-    where: { variantId: variant.id },
-    select: { reserved: true },
-  });
+    const stockBeforeRejection =
+        await prisma.inventory.findUnique({
+            where: { variantId: variant.id },
+            select: { reserved: true },
+        });
 
-let rejectedStatus: number | null = null;
+    let rejectedStatus: number | null = null;
 
-// ----------------------------------------------------------
-// SECTION 5.2: ATTEMPT INVALID CHECKOUT
-//
-// randomUUID() is not one of our customer's saved
-// address IDs.
-// ----------------------------------------------------------
+    // ----------------------------------------------------------
+    // SECTION 5.2: ATTEMPT INVALID CHECKOUT
+    //
+    // randomUUID() is not one of our customer's saved
+    // address IDs.
+    // ----------------------------------------------------------
 
-try {
-  await createPendingOrder(testUser.id, {
-    addressId: randomUUID(),
-    idempotencyKey: randomUUID(),
-  });
-} catch (error) {
-  if (error instanceof CheckoutRejectedError) {
-    rejectedStatus = error.httpStatus;
-  } else {
-    throw error;
-  }
-}
+    try {
+        await createPendingOrder(testUser.id, {
+            addressId: randomUUID(),
+            idempotencyKey: randomUUID(),
+        });
+    } catch (error) {
+        if (error instanceof CheckoutRejectedError) {
+            rejectedStatus = error.httpStatus;
+        } else {
+            throw error;
+        }
+    }
 
-// ----------------------------------------------------------
-// SECTION 5.3: VERIFY EXPECTED REJECTION
-// ----------------------------------------------------------
+    // ----------------------------------------------------------
+    // SECTION 5.3: VERIFY EXPECTED REJECTION
+    // ----------------------------------------------------------
 
-assert(
-  rejectedStatus === 404,
-  "Invalid address did not produce HTTP 404",
-);
+    assert(
+        rejectedStatus === 404,
+        "Invalid address did not produce HTTP 404",
+    );
 
-// ----------------------------------------------------------
-// SECTION 5.4: VERIFY NO DATABASE SIDE EFFECTS
-// ----------------------------------------------------------
+    // ----------------------------------------------------------
+    // SECTION 5.4: VERIFY NO DATABASE SIDE EFFECTS
+    // ----------------------------------------------------------
 
-const ordersAfterRejection = await prisma.order.count({
-  where: { userId: testUser.id },
-});
+    const ordersAfterRejection = await prisma.order.count({
+        where: { userId: testUser.id },
+    });
 
-const cartItemsAfterRejection =
-  await prisma.cartItem.count({
-    where: { cartId },
-  });
+    const cartItemsAfterRejection =
+        await prisma.cartItem.count({
+            where: { cartId },
+        });
 
-const stockAfterRejection =
-  await prisma.inventory.findUnique({
-    where: { variantId: variant.id },
-    select: { reserved: true },
-  });
+    const stockAfterRejection =
+        await prisma.inventory.findUnique({
+            where: { variantId: variant.id },
+            select: { reserved: true },
+        });
 
-assert(
-  ordersAfterRejection === 0,
-  "Rejected checkout created an order",
-);
+    assert(
+        ordersAfterRejection === 0,
+        "Rejected checkout created an order",
+    );
 
-assert(
-  cartItemsAfterRejection === 1,
-  "Rejected checkout modified the cart",
-);
+    assert(
+        cartItemsAfterRejection === 1,
+        "Rejected checkout modified the cart",
+    );
 
-assert(
-  stockAfterRejection?.reserved ===
-    stockBeforeRejection?.reserved,
-  "Rejected checkout modified reserved inventory",
-);
+    assert(
+        stockAfterRejection?.reserved ===
+        stockBeforeRejection?.reserved,
+        "Rejected checkout modified reserved inventory",
+    );
 
-console.log("Rejected checkout safety test passed.");
+    console.log("Rejected checkout safety test passed.");
 
 
     // ==========================================================
@@ -445,6 +460,42 @@ console.log("Rejected checkout safety test passed.");
     );
 
     console.log("Idempotency test passed.");
+
+    // ==========================================================
+    // SECTION 8.0: VERIFY UNEXPIRED ORDER IS NOT CANCELLED
+    //
+    // PURPOSE:
+    // Catch timezone bugs that cancel inventory reservations
+    // before their 15-minute expiration deadline.
+    // ==========================================================
+
+    // Run cleanup while the order is still within its
+    // original 15-minute reservation period.
+    const prematureCancellationCount =
+        await releaseExpiredReservations();
+
+    // No orders should have expired in this isolated test.
+    assert(
+        prematureCancellationCount === 0,
+        "Cleanup cancelled an order before expiration",
+    );
+
+    // Verify our test order is still pending payment.
+    const activeOrder = await prisma.order.findUnique({
+        where: {
+            id: orderId,
+        },
+        select: {
+            status: true,
+        },
+    });
+
+    assert(
+        activeOrder?.status === "PENDING_PAYMENT",
+        "Unexpired order was cancelled prematurely",
+    );
+
+    console.log("Unexpired reservation protection passed.");
 
     // ==========================================================
     // SECTION 8: EXPIRE THE TEST ORDER
