@@ -1,6 +1,6 @@
 # Isolated PostgreSQL integration runner
 
-Step 2A contains safety validators and database-free tests. The
+Steps 2A and 2B contain safety validators, a read-only evidence adapter, and database-free tests. The
 `npm run test:integration` entry point always exits with an error before
 loading the validators or interpreting any argument. There is no provisioning,
 database access, migration, fixture write, process launch, or cleanup code.
@@ -49,3 +49,39 @@ must verify the paths, invoke absolute executables, and confirm which
 additional non-secret settings the installed tools require. Readiness,
 role isolation, subprocess compatibility, and interruption recovery require
 separate implementation and verification on an authorized disposable run.
+
+## Windows evidence adapter
+
+Step 2B adds a read-only collector in windowsFilesystem.ts. It walks the
+approved drive root and each descendant using a handle-based reader. It
+checks each component before opening its child, requires a canonical path
+and one local fixed volume, and rejects all reparse points, including
+junctions. It collects the chain twice while retaining both sets of handles
+and refuses changes in metadata or identity. For owned runs it checks the
+in-memory directory identity before reading a size-limited, single-link
+marker from its handle. It compares both marker reads and checks the marker
+against the Step 2A ownership rules.
+
+The WindowsFilesystemReader interface is the boundary for native evidence.
+A provider must open existing objects read-only, with child opens relative
+to verified parent handles, and report the canonical path, reparse
+attributes, and volume-scoped file ID from the same handle. No native
+provider is wired in this step. Node's public fs APIs do not supply this
+combination of evidence. Calls without a provider throw before filesystem
+I/O. Tests use in-memory fixtures and mocks without creating directories.
+See [Node filesystem APIs](https://nodejs.org/docs/latest-v24.x/api/fs.html)
+and Microsoft's [file attributes and reparse tags](https://learn.microsoft.com/en-us/windows/win32/api/winbase/ns-winbase-file_attribute_tag_info)
+and [volume-scoped file identity](https://learn.microsoft.com/en-us/windows/win32/api/winbase/ns-winbase-file_id_info).
+
+Two observations can detect a changed snapshot. They cannot detect every
+change that is restored between observations or guarantee what a path
+points to after handles close. Before any future write or teardown, review
+a native provider, verify owner-controlled ACLs and local volume identity,
+and bind the authorized operation to held handles or equivalent OS
+protection. Never use a returned snapshot as standalone authority for a
+later path-based operation.
+
+The process observer interface describes read-only evidence for an already
+existing process. A future implementation must bind PID and creation time
+to a held process handle, then verify the executable and data directory.
+This step includes no process observer implementation or process launch.

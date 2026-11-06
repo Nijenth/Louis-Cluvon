@@ -23,7 +23,7 @@ export type PathEvidence = Readonly<{
   linkCount: number;
 }>;
 
-type RunDirectory = Readonly<{ path: string; runId: string }>;
+export type RunDirectory = Readonly<{ path: string; runId: string }>;
 
 export type RunOwnership = Readonly<{
   runId: string;
@@ -85,38 +85,48 @@ export function createRunIdentity(): Readonly<{ runId: string; nonce: string }> 
   };
 }
 
+export function windowsPathAncestry(path: string): readonly string[] {
+  validateWindowsPath(path);
+  const ancestors = [path];
+  while (win32.dirname(ancestors[0]) !== ancestors[0]) {
+    ancestors.unshift(win32.dirname(ancestors[0]));
+  }
+  return ancestors;
+}
+
+export function verifyPathComponent(
+  expected: string,
+  observation: PathEvidence | undefined,
+  kind: "directory" | "file",
+): void {
+  if (
+    !observation ||
+    observation.path !== expected ||
+    observation.realPath !== expected ||
+    observation.isReparsePoint !== false ||
+    observation.kind !== kind ||
+    typeof observation.fileIdentity !== "string" ||
+    !observation.fileIdentity ||
+    !Number.isSafeInteger(observation.linkCount) ||
+    observation.linkCount < 1 ||
+    (kind === "file" && observation.linkCount !== 1)
+  ) {
+    throw new Error("Filesystem evidence does not identify an ordinary, canonical path.");
+  }
+}
+
 function verifyPathChain(
   path: string,
   evidence: readonly PathEvidence[],
   finalKind: "directory" | "file",
 ): void {
-  validateWindowsPath(path);
-
-  // Require every ancestor, including the volume root. Checking only the
-  // leaf would miss a junction above an otherwise ordinary directory.
-  const ancestors = [path];
-  while (win32.dirname(ancestors[0]) !== ancestors[0]) {
-    ancestors.unshift(win32.dirname(ancestors[0]));
-  }
-
+  const ancestors = windowsPathAncestry(path);
   if (evidence.length !== ancestors.length) {
     throw new Error("Filesystem evidence is missing or has unexpected entries.");
   }
-
   for (const [index, expected] of ancestors.entries()) {
-    const observation = evidence[index];
     const kind = index === ancestors.length - 1 ? finalKind : "directory";
-    validateWindowsPath(observation?.realPath, true);
-    if (
-      observation.path !== expected ||
-      observation.realPath !== expected ||
-      observation.isReparsePoint !== false ||
-      observation.kind !== kind ||
-      !observation.fileIdentity ||
-      (kind === "file" && observation.linkCount !== 1)
-    ) {
-      throw new Error("Filesystem evidence does not identify an ordinary, canonical path.");
-    }
+    verifyPathComponent(expected, evidence[index], kind);
   }
 }
 
@@ -138,17 +148,21 @@ export function planRunDirectory(
   return { path: win32.join(config.tempRoot, runPrefix + runId), runId };
 }
 
+export function getRunMarkerPath(run: RunDirectory): string {
+  validateWindowsPath(run.path);
+  if (!tokenPattern.test(run.runId) || win32.basename(run.path) !== runPrefix + run.runId) {
+    throw new Error("Run directory does not match its identifier.");
+  }
+  return win32.join(run.path, "owner.json");
+}
+
 export function verifyRunOwnership(
   run: RunDirectory,
   expected: RunOwnership,
   marker: unknown,
   evidence: readonly PathEvidence[],
 ): void {
-  validateWindowsPath(run.path);
-  if (!tokenPattern.test(run.runId) || win32.basename(run.path) !== runPrefix + run.runId) {
-    throw new Error("Run directory does not match its identifier.");
-  }
-  verifyPathChain(win32.join(run.path, "owner.json"), evidence, "file");
+  verifyPathChain(getRunMarkerPath(run), evidence, "file");
 
   // The expectation comes from this runner's memory after exclusive
   // creation. A marker read from disk cannot establish ownership by itself.
