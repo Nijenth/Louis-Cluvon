@@ -24,6 +24,7 @@
 // SECTION 1: IMPORT CLEANUP SERVICE
 // ============================================================
 
+import { runtimeEnvironment } from "../runtimeEnvironment.js";
 import { releaseExpiredReservations }
     from "./releaseExpiredReservations.js";
 
@@ -53,10 +54,7 @@ export function startReservationCleanupScheduler(): void {
     // Production will use a separately managed worker.
     // ----------------------------------------------------------
 
-    if (
-        process.env.NODE_ENV === "production" ||
-        process.env.NODE_ENV === "test"
-    ) {
+    if (!runtimeEnvironment.developmentFeaturesEnabled) {
         return;
     }
 

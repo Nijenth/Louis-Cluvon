@@ -20,6 +20,7 @@
 // SECTION 1: IMPORTS
 // ============================================================
 
+import { runtimeEnvironment } from "../runtimeEnvironment.js";
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import * as argon2 from "argon2";
@@ -275,13 +276,9 @@ router.post("/login", loginLimiter, async (req, res) => {
         // visitor into an account they did not choose.
         // --------------------------------------------------------
 
-        const allowedOrigin =
-            process.env.STOREFRONT_ORIGIN ??
-            (process.env.NODE_ENV === "production"
-                ? undefined
-                : "http://localhost:5173");
+        const allowedOrigin = runtimeEnvironment.storefrontOrigin;
 
-        if (!allowedOrigin || req.get("origin") !== allowedOrigin) {
+        if (req.get("origin") !== allowedOrigin) {
             res.status(403).json({
                 error: "Origin not allowed.",
             });
@@ -436,7 +433,7 @@ router.post("/login", loginLimiter, async (req, res) => {
         res.cookie("lc_auth", sessionToken, {
             httpOnly: true,
             sameSite: "lax",
-            secure: process.env.NODE_ENV === "production",
+            secure: runtimeEnvironment.secureCookies,
             path: "/api",
             maxAge: sessionDurationMs,
         });
@@ -606,13 +603,9 @@ router.post("/logout", async (req, res) => {
         // cross-origin requests must be rejected.
         // ========================================================
 
-        const allowedOrigin =
-            process.env.STOREFRONT_ORIGIN ??
-            (process.env.NODE_ENV === "production"
-                ? undefined
-                : "http://localhost:5173");
+        const allowedOrigin = runtimeEnvironment.storefrontOrigin;
 
-        if (!allowedOrigin || req.get("origin") !== allowedOrigin) {
+        if (req.get("origin") !== allowedOrigin) {
             res.status(403).json({
                 error: "Origin not allowed.",
             });
@@ -663,7 +656,7 @@ router.post("/logout", async (req, res) => {
         res.clearCookie("lc_auth", {
             httpOnly: true,
             sameSite: "lax",
-            secure: process.env.NODE_ENV === "production",
+            secure: runtimeEnvironment.secureCookies,
             path: "/api",
         });
 

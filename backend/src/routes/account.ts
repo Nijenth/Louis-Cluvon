@@ -19,6 +19,7 @@
 // SECTION 1: IMPORTS
 // ============================================================
 
+import { runtimeEnvironment } from "../runtimeEnvironment.js";
 import { Router } from "express";
 
 import { prisma } from "../db/prisma.js";
@@ -178,13 +179,9 @@ router.post("/addresses", async (req, res) => {
         // using the customer's browser session.
         // --------------------------------------------------------
 
-        const allowedOrigin =
-            process.env.STOREFRONT_ORIGIN ??
-            (process.env.NODE_ENV === "production"
-                ? undefined
-                : "http://localhost:5173");
+        const allowedOrigin = runtimeEnvironment.storefrontOrigin;
 
-        if (!allowedOrigin || req.get("origin") !== allowedOrigin) {
+        if (req.get("origin") !== allowedOrigin) {
             res.status(403).json({
                 error: "Origin not allowed.",
             });
@@ -401,13 +398,9 @@ router.patch("/addresses/:id", async (req, res) => {
         // SECTION 6.2: CHECK REQUEST ORIGIN
         // ========================================================
 
-        const allowedOrigin =
-            process.env.STOREFRONT_ORIGIN ??
-            (process.env.NODE_ENV === "production"
-                ? undefined
-                : "http://localhost:5173");
+        const allowedOrigin = runtimeEnvironment.storefrontOrigin;
 
-        if (!allowedOrigin || req.get("origin") !== allowedOrigin) {
+        if (req.get("origin") !== allowedOrigin) {
             res.status(403).json({
                 error: "Origin not allowed.",
             });
@@ -732,13 +725,9 @@ router.delete("/addresses/:id", async (req, res) => {
         // browser to delete their saved address.
         // ========================================================
 
-        const allowedOrigin =
-            process.env.STOREFRONT_ORIGIN ??
-            (process.env.NODE_ENV === "production"
-                ? undefined
-                : "http://localhost:5173");
+        const allowedOrigin = runtimeEnvironment.storefrontOrigin;
 
-        if (!allowedOrigin || req.get("origin") !== allowedOrigin) {
+        if (req.get("origin") !== allowedOrigin) {
             res.status(403).json({
                 error: "Origin not allowed.",
             });
@@ -861,13 +850,9 @@ router.patch("/profile", async (req, res) => {
         // SECTION 8.2: VERIFY REQUEST ORIGIN
         // ========================================================
 
-        const allowedOrigin =
-            process.env.STOREFRONT_ORIGIN ??
-            (process.env.NODE_ENV === "production"
-                ? undefined
-                : "http://localhost:5173");
+        const allowedOrigin = runtimeEnvironment.storefrontOrigin;
 
-        if (!allowedOrigin || req.get("origin") !== allowedOrigin) {
+        if (req.get("origin") !== allowedOrigin) {
             res.status(403).json({
                 error: "Origin not allowed.",
             });

@@ -19,6 +19,7 @@
  */
 
 // SECTION 1: IMPORTS
+import { runtimeEnvironment } from "../runtimeEnvironment.js";
 import { Router } from "express";
 // Hash existing guest tokens and generate new secure tokens.
 import { createHash, randomBytes } from "node:crypto";
@@ -217,11 +218,8 @@ router.post("/items", async (req, res) => {
   //
   // In production, configure STOREFRONT_ORIGIN to the
   // real storefront origin (including https://).
-  const allowedOrigin = process.env.STOREFRONT_ORIGIN ??
-    (process.env.NODE_ENV === "production"
-      ? undefined
-      : "http://localhost:5173");
-  if (!allowedOrigin || req.get("origin") !== allowedOrigin) {
+  const allowedOrigin = runtimeEnvironment.storefrontOrigin;
+  if (req.get("origin") !== allowedOrigin) {
     res.status(403).json({ error: "Origin not allowed" });
     return;
   }
@@ -594,7 +592,7 @@ router.post("/items", async (req, res) => {
       res.cookie("lc_guest_cart", newToken, {
         httpOnly: true,
         sameSite: "lax",
-        secure: process.env.NODE_ENV === "production",
+        secure: runtimeEnvironment.secureCookies,
         path: "/api/cart",
         maxAge: sevenDays,
       });
@@ -678,11 +676,8 @@ router.post("/items", async (req, res) => {
 router.patch("/items/:itemId", async (req, res) => {
   // SECTION 5.1: ORIGIN PROTECTION
   // Match the origin policy used by our POST endpoint.
-  const allowedOrigin = process.env.STOREFRONT_ORIGIN ??
-    (process.env.NODE_ENV === "production"
-      ? undefined
-      : "http://localhost:5173");
-  if (!allowedOrigin || req.get("origin") !== allowedOrigin) {
+  const allowedOrigin = runtimeEnvironment.storefrontOrigin;
+  if (req.get("origin") !== allowedOrigin) {
     res.status(403).json({ error: "Origin not allowed" });
     return;
   }
@@ -1089,11 +1084,8 @@ router.patch("/items/:itemId", async (req, res) => {
 router.delete("/items/:itemId", async (req, res) => {
   // SECTION 6.1: CHECK REQUEST ORIGIN
   // Use the same policy as POST and PATCH.
-  const allowedOrigin = process.env.STOREFRONT_ORIGIN ??
-    (process.env.NODE_ENV === "production"
-      ? undefined
-      : "http://localhost:5173");
-  if (!allowedOrigin || req.get("origin") !== allowedOrigin) {
+  const allowedOrigin = runtimeEnvironment.storefrontOrigin;
+  if (req.get("origin") !== allowedOrigin) {
     res.status(403).json({ error: "Origin not allowed" });
     return;
   }
@@ -1371,13 +1363,9 @@ router.post("/merge", async (req, res) => {
   // Only requests from our configured storefront are allowed.
   // ==========================================================
 
-  const allowedOrigin =
-    process.env.STOREFRONT_ORIGIN ??
-    (process.env.NODE_ENV === "production"
-      ? undefined
-      : "http://localhost:5173");
+  const allowedOrigin = runtimeEnvironment.storefrontOrigin;
 
-  if (!allowedOrigin || req.get("origin") !== allowedOrigin) {
+  if (req.get("origin") !== allowedOrigin) {
     res.status(403).json({
       error: "Origin not allowed",
     });
@@ -1448,7 +1436,7 @@ router.post("/merge", async (req, res) => {
       res.clearCookie("lc_guest_cart", {
         httpOnly: true,
         sameSite: "lax",
-        secure: process.env.NODE_ENV === "production",
+        secure: runtimeEnvironment.secureCookies,
         path: "/api/cart",
       });
     }

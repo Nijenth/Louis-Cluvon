@@ -20,6 +20,7 @@
 // SECTION 1: IMPORTS
 // ============================================================
 
+import { runtimeEnvironment } from "../runtimeEnvironment.js";
 import { Router } from "express";
 
 import { prisma } from "../db/prisma.js";
@@ -168,13 +169,9 @@ router.post("/checkout", async (req, res) => {
     // against cross-site request forgery (CSRF).
     // ----------------------------------------------------------
 
-    const allowedOrigin =
-        process.env.STOREFRONT_ORIGIN ??
-        (process.env.NODE_ENV === "production"
-            ? undefined
-            : "http://localhost:5173");
+    const allowedOrigin = runtimeEnvironment.storefrontOrigin;
 
-    if (!allowedOrigin || req.get("origin") !== allowedOrigin) {
+    if (req.get("origin") !== allowedOrigin) {
         return res.status(403).json({
             error: "Origin not allowed",
         });
@@ -234,7 +231,7 @@ router.post("/checkout", async (req, res) => {
         // PENDING_PAYMENT does not mean payment succeeded.
         // ====================================================
 
-        if (process.env.NODE_ENV === "production") {
+        if (!runtimeEnvironment.developmentFeaturesEnabled) {
             return res.status(501).json({
                 error: "Checkout is not available yet",
             });

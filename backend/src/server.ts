@@ -23,6 +23,7 @@
 // ============================================================
 
 // Import Express, the framework we use to build our API.
+import { runtimeEnvironment } from "./runtimeEnvironment.js";
 import express from "express";
 
 // PRODUCT API IMPORT
@@ -63,10 +64,6 @@ const app = express();
 // Read JSON request bodies and guest-cart cookies.
 app.use(express.json({ limit: "16kb" }));
 app.use(cookieParser());
-
-// Read PORT from the environment, or use 3001 by default.
-// Number() converts an environment variable from text to a number.
-const PORT = Number(process.env.PORT ?? 3001);
 
 // ============================================================
 // SECTION 3: API ROUTES
@@ -136,10 +133,10 @@ app.use("/api/orders", ordersRouter);
 // cleanup in the development environment.
 // ============================================================
 
-app.listen(PORT, () => {
+app.listen(runtimeEnvironment.port, () => {
 
   // SECTION 4.1: CONFIRM EXPRESS STARTUP
-  console.log(`Louis Cluvon API running on port ${PORT}`);
+  console.log(`Louis Cluvon API running on port ${runtimeEnvironment.port}`);
 
   // SECTION 4.2: START AUTOMATIC EXPIRATION CLEANUP
   startReservationCleanupScheduler();
