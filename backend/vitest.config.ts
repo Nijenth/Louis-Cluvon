@@ -4,6 +4,6 @@ export default defineConfig({
   envDir: false,
   test: {
     // Opt in only tests reviewed to run without a server or database.
-    include: ["tests/environment.test.ts"],
+    include: ["tests/environment.test.ts", "tests/integrationSafety.test.ts"],
   },
 });

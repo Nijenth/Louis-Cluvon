@@ -7,7 +7,8 @@
     "test": "vitest run --config vitest.config.ts",
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.runner.json",
+    "test:integration": "tsx scripts/runIntegration.ts",
     "start": "node dist/server.js"
   },
   "keywords": [],

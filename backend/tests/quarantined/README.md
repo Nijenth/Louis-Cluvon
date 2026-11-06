@@ -20,6 +20,7 @@ The legacy scripts could use the application's Prisma client. Database
 names and row counts do not prove that a database is disposable. The
 original script paths now stop immediately, with no static or dynamic imports.
 
-The planned command is `npm run test:integration`. It is not implemented
-yet. Restore these assertions through that command once it provisions and
-verifies an isolated PostgreSQL target and uses synthetic fixtures.
+The npm run test:integration entry point is disabled in Step 2A. It exits
+before loading any runner code. Restore these assertions after the isolated
+PostgreSQL lifecycle is separately authorized and implemented. See
+the [runner design](../../scripts/integration/README.md).
