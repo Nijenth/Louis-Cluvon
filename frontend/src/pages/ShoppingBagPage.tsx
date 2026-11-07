@@ -357,9 +357,9 @@ export default function ShoppingBagPage() {
               Shipping and taxes are not included.
             </p>
 
-            <p>
-              Checkout is not yet available.
-            </p>
+            <Link to="/checkout" className="lc-shopping-bag-checkout">
+              Proceed to Checkout
+            </Link>
           </section>
         </>
       )}

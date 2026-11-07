@@ -107,6 +107,30 @@
   color: #777;
 }
 
+.lc-shopping-bag-checkout {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  margin-top: 24px;
+  padding: 14px 20px;
+  background: #181818;
+  color: #fff;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.lc-shopping-bag-checkout:hover {
+  background: #393939;
+}
+
+.lc-shopping-bag-checkout:focus-visible {
+  outline: 2px solid #181818;
+  outline-offset: 3px;
+}
+
 /* SECTION: MOBILE RESPONSIVENESS */
 @media (max-width: 767px) {
   .lc-shopping-bag {

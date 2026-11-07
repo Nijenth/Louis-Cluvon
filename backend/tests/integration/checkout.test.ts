@@ -124,6 +124,46 @@ describe("createPendingOrder", () => {
     expect(await getInventory(SKU)).toEqual({ onHand: 5, reserved: 1 });
   });
 
+  test("rejects a reused key with a different delivery address", async () => {
+    await setStock(SKU, 5);
+    const customer = await createCustomer([{ sku: SKU, quantity: 1 }]);
+    const idempotencyKey = randomUUID();
+    await createPendingOrder(customer.id, { addressId: customer.addressId, idempotencyKey });
+
+    const otherAddress = await prisma.customerAddress.create({
+      data: {
+        userId: customer.id,
+        recipientName: "Someone Else",
+        line1: "9 Other Road",
+        city: "Elsewhere",
+        postalCode: "111111",
+        countryCode: "IN",
+      },
+    });
+
+    const status = await rejectionStatus(
+      createPendingOrder(customer.id, { addressId: otherAddress.id, idempotencyKey }),
+    );
+
+    expect(status).toBe(409);
+    expect(await prisma.order.count({ where: { userId: customer.id } })).toBe(1);
+    expect(await getInventory(SKU)).toEqual({ onHand: 5, reserved: 1 });
+  });
+
+  test("rejects a reused key after the address was edited", async () => {
+    await setStock(SKU, 5);
+    const customer = await createCustomer([{ sku: SKU, quantity: 1 }]);
+    const input = { addressId: customer.addressId, idempotencyKey: randomUUID() };
+    await createPendingOrder(customer.id, input);
+
+    await prisma.customerAddress.update({
+      where: { id: customer.addressId },
+      data: { line1: "2 Changed Street" },
+    });
+
+    expect(await rejectionStatus(createPendingOrder(customer.id, input))).toBe(409);
+  });
+
   test("rolls back everything when stock is insufficient", async () => {
     await setStock(SKU, 1);
     const customer = await createCustomer([{ sku: SKU, quantity: 2 }]);

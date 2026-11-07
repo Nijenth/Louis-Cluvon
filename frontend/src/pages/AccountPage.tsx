@@ -314,6 +314,14 @@ export default function AccountPage() {
                             Continue Shopping
                         </Link>
 
+                        {/* SECTION: ORDER HISTORY NAVIGATION */}
+                        <Link
+                            to="/account/orders"
+                            className="lc-auth-submit"
+                        >
+                            Your Orders
+                        </Link>
+
                         {/* SECTION: ADDRESS BOOK NAVIGATION */}
                         <Link
                             to="/account/addresses"

@@ -45,7 +45,7 @@ cd frontend && npm run dev   # storefront on http://localhost:5173 (proxies /api
 | `npm run typecheck` | backend | TypeScript for app, scripts, seeds and tests | — |
 | `npm test` | backend | Unit tests (no database) | — |
 | `npm run test:integration` | backend | Checkout, inventory, reservation expiry, catalog API and ownership tests against a **disposable PostgreSQL container** | Docker Desktop running |
-| `npm test` | e2e | Browser smoke tests in Chromium: browse, bag, register, sign in, guest bag merge, address book | Docker Desktop running |
+| `npm test` | e2e | Browser smoke tests in Chromium: browse, bag, register, sign in, guest bag merge, address book, checkout and order history | Docker Desktop running |
 | `npm run lint` | frontend | ESLint | — |
 | `npm run build` | both | Production build | — |
 
