@@ -25,6 +25,7 @@ import cartRouter from "./routes/cart.js";
 import authRouter from "./routes/auth.js";
 import accountRouter from "./routes/account.js";
 import ordersRouter from "./routes/orders.js";
+import paymentsRouter from "./routes/payments.js";
 
 // ============================================================
 // SECTION 2: CREATE THE APPLICATION
@@ -33,12 +34,17 @@ import ordersRouter from "./routes/orders.js";
 export function createApp() {
   const app = express();
 
-  // SECTION 2.1: REQUEST PARSING
+  // SECTION 2.1: PAYMENT WEBHOOKS
+  // Mounted before express.json(): Stripe signatures are checked
+  // against the exact raw request body.
+  app.use("/api/payments", paymentsRouter);
+
+  // SECTION 2.2: REQUEST PARSING
   // Read JSON request bodies and guest-cart cookies.
   app.use(express.json({ limit: "16kb" }));
   app.use(cookieParser());
 
-  // SECTION 2.2: HEALTH CHECK
+  // SECTION 2.3: HEALTH CHECK
   // GET /api/health → 200 when the server is responding.
   app.get("/api/health", (_req, res) => {
     res.status(200).json({
@@ -47,7 +53,7 @@ export function createApp() {
     });
   });
 
-  // SECTION 2.3: API ROUTES
+  // SECTION 2.4: API ROUTES
   app.use("/api/products", productsRouter);
   app.use("/api/cart", cartRouter);
   app.use("/api/auth", authRouter);

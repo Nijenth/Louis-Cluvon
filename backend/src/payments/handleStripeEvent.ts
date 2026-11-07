@@ -1,0 +1,204 @@
+/**
+ * FILE: src/payments/handleStripeEvent.ts
+ * PURPOSE: Apply a verified Stripe webhook event to an order.
+ *
+ * Call only with an event whose signature has been verified.
+ *
+ * RULES:
+ * - Each Stripe event is processed once: its id is stored in
+ *   PaymentEvent, and a redelivery is recognised and skipped.
+ * - An order is confirmed only when the event is for this store,
+ *   for the order's current Checkout session, fully paid, and for
+ *   exactly the order's total and currency.
+ * - Confirmation turns reserved stock into sold stock in the same
+ *   transaction (onHand and reserved both go down).
+ * - Anything unexpected (wrong amount, a different session, payment
+ *   for a cancelled order) is recorded with its outcome and logged
+ *   for manual reconciliation. Nothing is refunded automatically.
+ *
+ * LOCKING: Order row (FOR UPDATE), then Inventory rows in variantId
+ * order, the same order the reservation release uses.
+ *
+ * Throwing rolls everything back, including the PaymentEvent row,
+ * so Stripe's retry processes the event again.
+ */
+
+import type Stripe from "stripe";
+
+import { prisma } from "../db/prisma.js";
+import type { Prisma } from "../generated/prisma/client.js";
+import { STRIPE_APP_TAG } from "./paymentGateway.js";
+
+export type PaymentEventOutcome =
+  | "ignored"
+  | "duplicate"
+  | "confirmed"
+  | "already_confirmed"
+  | "awaiting_async_payment"
+  | "async_payment_failed"
+  | "session_expired"
+  | "order_not_found"
+  | "session_mismatch"
+  | "amount_mismatch"
+  | "paid_after_cancellation"
+  | "not_payable";
+
+const SESSION_EVENT_TYPES = new Set([
+  "checkout.session.completed",
+  "checkout.session.async_payment_succeeded",
+  "checkout.session.async_payment_failed",
+  "checkout.session.expired",
+]);
+
+// Outcomes a person needs to look at.
+const NEEDS_REVIEW = new Set<PaymentEventOutcome>([
+  "order_not_found",
+  "session_mismatch",
+  "amount_mismatch",
+  "paid_after_cancellation",
+  "not_payable",
+]);
+
+export async function handleStripeEvent(event: Stripe.Event): Promise<PaymentEventOutcome> {
+  if (!SESSION_EVENT_TYPES.has(event.type)) {
+    return "ignored";
+  }
+
+  const session = event.data.object as Stripe.Checkout.Session;
+  const orderId = session.metadata?.orderId;
+
+  // Sessions from other projects on the same Stripe account.
+  if (session.metadata?.app !== STRIPE_APP_TAG || !orderId) {
+    return "ignored";
+  }
+
+  const outcome = await prisma.$transaction(async (tx) => {
+    // Claim the event id. No row back means we have already seen it.
+    const claimed = await tx.$queryRaw<Array<{ id: string }>>`
+      INSERT INTO "PaymentEvent" ("id", "provider", "providerEventId", "eventType", "outcome", "createdAt")
+      VALUES (${`pe_${event.id}`}, 'stripe', ${event.id}, ${event.type}, 'processing', (NOW() AT TIME ZONE 'UTC'))
+      ON CONFLICT ("provider", "providerEventId") DO NOTHING
+      RETURNING "id"
+    `;
+    if (claimed.length === 0) {
+      return "duplicate" as const;
+    }
+
+    const result = await applyToOrder(tx, event.type, session, orderId);
+
+    await tx.paymentEvent.update({
+      where: { provider_providerEventId: { provider: "stripe", providerEventId: event.id } },
+      data: {
+        outcome: result,
+        orderId: result === "order_not_found" ? null : orderId,
+      },
+    });
+
+    return result;
+  });
+
+  if (NEEDS_REVIEW.has(outcome)) {
+    // Event and order ids only; no customer or card data.
+    console.error(
+      `Stripe event ${event.id} (${event.type}) for order ${orderId} needs review: ${outcome}`,
+    );
+  }
+
+  return outcome;
+}
+
+async function applyToOrder(
+  tx: Prisma.TransactionClient,
+  eventType: string,
+  session: Stripe.Checkout.Session,
+  orderId: string,
+): Promise<PaymentEventOutcome> {
+  const locked = await tx.$queryRaw<Array<{ id: string }>>`
+    SELECT "id" FROM "Order" WHERE "id" = ${orderId} FOR UPDATE
+  `;
+  if (locked.length === 0) {
+    return "order_not_found";
+  }
+
+  const order = await tx.order.findUniqueOrThrow({
+    where: { id: orderId },
+    select: {
+      id: true,
+      status: true,
+      currency: true,
+      totalAmount: true,
+      stripeCheckoutSessionId: true,
+      items: { select: { variantId: true, quantity: true } },
+    },
+  });
+
+  if (eventType === "checkout.session.expired") {
+    // The reservation cleaner releases the stock when it expires.
+    return "session_expired";
+  }
+  if (eventType === "checkout.session.async_payment_failed") {
+    return "async_payment_failed";
+  }
+
+  // checkout.session.completed or async_payment_succeeded.
+  if (session.payment_status !== "paid") {
+    // Delayed payment methods report completion before the money arrives.
+    return "awaiting_async_payment";
+  }
+
+  if (order.status === "CONFIRMED") {
+    return "already_confirmed";
+  }
+  if (order.status === "CANCELLED") {
+    return "paid_after_cancellation";
+  }
+  if (order.status !== "PENDING_PAYMENT") {
+    return "not_payable";
+  }
+  if (session.id !== order.stripeCheckoutSessionId) {
+    return "session_mismatch";
+  }
+  if (
+    session.amount_total !== order.totalAmount ||
+    session.currency !== order.currency.toLowerCase()
+  ) {
+    return "amount_mismatch";
+  }
+
+  // Turn the reservation into a sale.
+  const quantities = new Map<string, number>();
+  for (const item of order.items) {
+    if (item.variantId !== null) {
+      quantities.set(item.variantId, (quantities.get(item.variantId) ?? 0) + item.quantity);
+    }
+  }
+
+  for (const variantId of [...quantities.keys()].sort()) {
+    const quantity = quantities.get(variantId)!;
+    const consumed = await tx.$queryRaw<Array<{ variantId: string }>>`
+      UPDATE "Inventory"
+      SET "onHand" = "onHand" - ${quantity}::integer,
+          "reserved" = "reserved" - ${quantity}::integer,
+          "updatedAt" = (NOW() AT TIME ZONE 'UTC')
+      WHERE "variantId" = ${variantId}
+        AND "onHand" >= ${quantity}::integer
+        AND "reserved" >= ${quantity}::integer
+      RETURNING "variantId"
+    `;
+    if (consumed.length !== 1) {
+      // Reserved stock should always cover a pending order.
+      throw new Error(`Inventory for order ${order.id} is inconsistent`);
+    }
+  }
+
+  await tx.order.update({
+    where: { id: order.id },
+    data: {
+      status: "CONFIRMED",
+      paidAt: new Date(),
+      reservationExpiresAt: null,
+    },
+  });
+
+  return "confirmed";
+}

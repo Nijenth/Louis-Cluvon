@@ -594,6 +594,19 @@ model Order {
   // SECTION 6: ORDER ITEMS
   items OrderItem[]
 
+  // ==========================================================
+  // SECTION: STRIPE PAYMENT
+  //
+  // stripeCheckoutSessionId is the current hosted payment page
+  // for this order. Only a completed event for this session can
+  // confirm the order. paidAt is set when the order is confirmed.
+  // paymentEvents is the deduplicated record of provider events.
+  // ==========================================================
+
+  stripeCheckoutSessionId String? @unique @db.VarChar(255)
+  paidAt                  DateTime?
+  paymentEvents           PaymentEvent[]
+
   // SECTION 7: TIMESTAMPS
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -660,4 +673,27 @@ model OrderItem {
   // SECTION 6: DATABASE INDEXES
   @@index([orderId])
   @@index([variantId])
+}
+
+// ============================================================
+// MODEL: PaymentEvent
+//
+// One row per payment-provider event we have processed.
+// The unique (provider, providerEventId) pair makes webhook
+// handling idempotent: a redelivered event is recognised and
+// skipped. outcome records what we did, for reconciliation.
+// ============================================================
+
+model PaymentEvent {
+  id              String   @id @default(cuid())
+  provider        String   @db.VarChar(20)
+  providerEventId String   @db.VarChar(255)
+  eventType       String   @db.VarChar(100)
+  orderId         String?
+  order           Order?   @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  outcome         String   @db.VarChar(50)
+  createdAt       DateTime @default(now())
+
+  @@unique([provider, providerEventId])
+  @@index([orderId])
 }
