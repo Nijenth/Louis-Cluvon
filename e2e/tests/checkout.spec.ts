@@ -51,7 +51,7 @@ test("a customer can check out and see the order in their history", async ({ pag
   await expect(deliveryAddress).toBeChecked();
   await expect(page.getByText("Keystone Bag")).toBeVisible();
 
-  await page.getByRole("button", { name: "Place Order" }).click();
+  await page.getByRole("button", { name: "Place Order and Pay" }).click();
 
   await expect(page.getByRole("heading", { level: 1, name: "Order Reserved" })).toBeVisible();
   const orderHeading = page.getByRole("heading", { level: 2, name: /^Order LC-[0-9A-F]{16}$/ });
@@ -61,6 +61,11 @@ test("a customer can check out and see the order in their history", async ({ pag
   await expect(page.getByText(/reserved until/)).toBeVisible();
   await expect(page.getByText("12 Residency Road")).toBeVisible();
   await expect(bagLink).not.toContainText("(1)");
+
+  // Stripe isn't configured for these tests, so payment can't start;
+  // the customer stays on the reserved order with a clear message.
+  await page.getByRole("button", { name: "Pay Now" }).click();
+  await expect(page.getByRole("alert")).toContainText("Online payment is not available yet");
 
   await page.getByRole("link", { name: "← Your Orders" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Your Orders" })).toBeVisible();

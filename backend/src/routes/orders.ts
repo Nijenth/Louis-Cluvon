@@ -48,6 +48,8 @@ import {
     createPendingOrder,
     CheckoutRejectedError,
 } from "../checkout/createPendingOrder.js";
+import { getPaymentGateway } from "../payments/paymentGateway.js";
+import { startCheckoutPayment } from "../payments/startCheckoutPayment.js";
 
 // ============================================================
 // SECTION 2: CREATE EXPRESS ROUTER
@@ -185,6 +187,7 @@ router.get("/:orderNumber", async (req, res) => {
                 taxAmount: true,
                 totalAmount: true,
                 reservationExpiresAt: true,
+                paidAt: true,
                 createdAt: true,
                 shippingRecipientName: true,
                 shippingLine1: true,
@@ -223,6 +226,74 @@ router.get("/:orderNumber", async (req, res) => {
 
         return res.status(500).json({
             error: "Unable to retrieve order",
+        });
+    }
+});
+
+// ============================================================
+// POST /api/orders/:orderNumber/payment
+//
+// Start (or resume) Stripe payment for one of the customer's
+// pending orders. Returns the hosted Checkout URL; the browser
+// redirects there. Amounts come from the stored order.
+// ============================================================
+
+router.post("/:orderNumber/payment", async (req, res) => {
+    res.set("Cache-Control", "no-store");
+
+    // Same browser-mutation policy as checkout.
+    if (req.get("origin") !== runtimeEnvironment.storefrontOrigin) {
+        return res.status(403).json({
+            error: "Origin not allowed",
+        });
+    }
+
+    try {
+        const customerId = await resolveCustomerId(req);
+
+        if (!customerId) {
+            return res.status(401).json({
+                error: "Authentication required",
+            });
+        }
+
+        const { orderNumber } = req.params;
+
+        if (!ORDER_NUMBER_PATTERN.test(orderNumber)) {
+            return res.status(404).json({
+                error: "Order not found",
+            });
+        }
+
+        const gateway = getPaymentGateway();
+
+        if (!gateway) {
+            return res.status(503).json({
+                error: "Online payment is not available yet",
+            });
+        }
+
+        const { url } = await startCheckoutPayment({
+            userId: customerId,
+            orderNumber,
+            storefrontOrigin: runtimeEnvironment.storefrontOrigin,
+            gateway,
+        });
+
+        return res.status(200).json({
+            url,
+        });
+    } catch (error) {
+        if (error instanceof CheckoutRejectedError) {
+            return res.status(error.httpStatus).json({
+                error: error.message,
+            });
+        }
+
+        console.error("Unable to start payment:", error);
+
+        return res.status(502).json({
+            error: "Unable to start payment. Please try again",
         });
     }
 });

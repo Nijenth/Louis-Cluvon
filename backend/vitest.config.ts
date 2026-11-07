@@ -12,6 +12,7 @@ export default defineConfig({
           // Opt in only tests reviewed to run without a server or database.
           include: [
             "tests/environment.test.ts",
+            "tests/stripeConfig.test.ts",
             "tests/integrationSafety.test.ts",
             "tests/windowsFilesystem.test.ts",
             "tests/dedicatedTarget.test.ts",

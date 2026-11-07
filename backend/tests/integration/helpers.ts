@@ -17,6 +17,7 @@ export { prisma };
 export { TEST_ORIGIN } from "./constants.js";
 
 const APPLICATION_TABLES = [
+  "PaymentEvent",
   "OrderItem",
   "Order",
   "CartItem",

@@ -41,6 +41,7 @@ export type OrderDetail = {
   taxAmount: number;
   totalAmount: number;
   reservationExpiresAt: string | null;
+  paidAt: string | null;
   createdAt: string;
   shippingRecipientName: string;
   shippingLine1: string;
@@ -96,7 +97,7 @@ async function readOrderResponse<T>(response: Response): Promise<T> {
 
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   PENDING_PAYMENT: "Awaiting payment",
-  CONFIRMED: "Confirmed",
+  CONFIRMED: "Paid — confirmed",
   PROCESSING: "Processing",
   SHIPPED: "Shipped",
   DELIVERED: "Delivered",
@@ -118,6 +119,27 @@ export async function placeOrder(input: {
   });
 
   return readOrderResponse(response);
+}
+
+// Asks the backend for a Stripe Checkout page for this order.
+// The browser then goes to the returned Stripe URL to pay.
+export async function startPayment(orderNumber: string): Promise<{ url: string }> {
+  const response = await fetch(`/api/orders/${encodeURIComponent(orderNumber)}/payment`, {
+    method: "POST",
+    credentials: "same-origin",
+  });
+
+  return readOrderResponse(response);
+}
+
+// Only follow redirects to Stripe's hosted Checkout.
+export function isStripeCheckoutUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" && parsed.hostname === "checkout.stripe.com";
+  } catch {
+    return false;
+  }
 }
 
 export async function getOrders(): Promise<OrderSummary[]> {

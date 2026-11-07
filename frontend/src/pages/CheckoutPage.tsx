@@ -5,8 +5,9 @@
 //
 // Prices, stock and totals shown here come from the API and
 // are recalculated by Express when the order is placed.
-// Payment is not integrated yet, so a placed order is held as
-// "awaiting payment" until its reservation expires.
+// After the order is reserved, the customer is sent to Stripe's
+// hosted page to pay. If payment can't start, they land on the
+// order page, where they can try again while it is reserved.
 // ============================================================
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -14,7 +15,13 @@ import { Link, useNavigate } from "react-router";
 
 import { getCart, type CartItem } from "../api/cart";
 import { getCustomerAddresses, type CustomerAddress } from "../api/addresses";
-import { formatOrderMoney, OrderApiError, placeOrder } from "../api/orders";
+import {
+  formatOrderMoney,
+  isStripeCheckoutUrl,
+  OrderApiError,
+  placeOrder,
+  startPayment,
+} from "../api/orders";
 import { useAuth } from "../auth/AuthContext";
 import { useCart } from "../cart/CartContext";
 import "./ShoppingBagPage.css";
@@ -95,9 +102,19 @@ export default function CheckoutPage() {
       });
       idempotencyKey.current = null;
       await refreshCart();
-      navigate(`/account/orders/${encodeURIComponent(order.orderNumber)}`, {
-        replace: true,
-      });
+
+      const orderPage = `/account/orders/${encodeURIComponent(order.orderNumber)}`;
+      try {
+        const { url } = await startPayment(order.orderNumber);
+        if (isStripeCheckoutUrl(url)) {
+          window.location.assign(url);
+          return;
+        }
+      } catch {
+        // Payment unavailable or failed to start; the order page
+        // explains the reservation and offers "Pay Now".
+      }
+      navigate(orderPage, { replace: true });
     } catch (error) {
       if (error instanceof OrderApiError) {
         if (error.status === 401) {
@@ -235,8 +252,9 @@ export default function CheckoutPage() {
               The final total is confirmed when you place the order.
             </p>
             <p className="lc-checkout-notice">
-              Online payment is coming soon. Placing an order reserves your items
-              for 15 minutes; no payment is taken.
+              Placing your order reserves your items, then takes you to Stripe to
+              pay securely. This store runs in Stripe test mode: no real money
+              is taken.
             </p>
 
             {placeError && (
@@ -255,7 +273,7 @@ export default function CheckoutPage() {
                 hasSoldOutItem
               }
             >
-              {isPlacing ? "Placing Order..." : "Place Order"}
+              {isPlacing ? "Placing Order..." : "Place Order and Pay"}
             </button>
           </section>
         </form>
