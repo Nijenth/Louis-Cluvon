@@ -41,6 +41,9 @@ import AccountPage from "./pages/AccountPage";
 
 // SECTION: CUSTOMER ADDRESS BOOK
 import AddressBookPage from "./pages/AddressBookPage";
+import CheckoutPage from "./pages/CheckoutPage";
+import OrdersPage from "./pages/OrdersPage";
+import OrderDetailPage from "./pages/OrderDetailPage";
 
 // SECTION 4: Route configuration.
 function App() {
@@ -83,6 +86,14 @@ function App() {
           <Route
             path="/account/addresses"
             element={<AddressBookPage />}
+          />
+
+          {/* SECTION: CHECKOUT AND ORDERS */}
+          <Route path="/checkout" element={<CheckoutPage />} />
+          <Route path="/account/orders" element={<OrdersPage />} />
+          <Route
+            path="/account/orders/:orderNumber"
+            element={<OrderDetailPage />}
           />
 
         </Routes>

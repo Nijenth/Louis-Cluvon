@@ -1,0 +1,245 @@
+/* ==========================================================
+   LOUIS CLUVON — CHECKOUT AND ORDERS
+   PURPOSE: Checkout, order detail and order history pages.
+   Builds on the shopping bag layout (ShoppingBagPage.css).
+   ========================================================== */
+
+.lc-checkout h2 {
+  margin: 0 0 24px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 26px;
+  font-weight: 400;
+}
+
+.lc-checkout h3 {
+  margin: 32px 0 12px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.lc-checkout .lc-shopping-bag-subtotal h3 {
+  margin: 24px 0;
+  font-size: 18px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.lc-checkout-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 48px;
+  align-items: start;
+}
+
+.lc-checkout-section {
+  min-width: 0;
+}
+
+.lc-checkout-panel {
+  padding: 32px;
+  background: #fff;
+  border: 1px solid #dedbd6;
+}
+
+.lc-checkout-addresses {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.lc-checkout-address {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 24px;
+  background: #fff;
+  border: 1px solid #dedbd6;
+  cursor: pointer;
+}
+
+.lc-checkout-address--selected {
+  border-color: #181818;
+}
+
+.lc-checkout-address input {
+  margin-top: 3px;
+  accent-color: #181818;
+}
+
+.lc-checkout-address > span,
+.lc-order-address {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+  font-style: normal;
+  line-height: 1.5;
+}
+
+.lc-checkout-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid #ddd;
+}
+
+.lc-checkout-items li {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 20px 0;
+  border-bottom: 1px solid #ddd;
+  font-size: 14px;
+}
+
+.lc-checkout-items li > span:first-child {
+  display: grid;
+  gap: 4px;
+}
+
+.lc-checkout-items li > span:last-child {
+  white-space: nowrap;
+}
+
+.lc-checkout-muted {
+  color: #6b6b6b;
+  font-size: 13px;
+}
+
+.lc-checkout-notice {
+  padding: 16px 18px;
+  background: #f3f1ec;
+  border-left: 2px solid #181818;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.lc-checkout-error {
+  color: #a12c2c;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.lc-checkout-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 50px;
+  margin-top: 24px;
+  padding: 14px 20px;
+  border: 1px solid #181818;
+  border-radius: 0;
+  background: #181818;
+  color: #fff;
+  font-family: inherit;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-decoration: none;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.lc-checkout-button:hover:not(:disabled) {
+  background: #393939;
+}
+
+.lc-checkout-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.lc-checkout-button:focus-visible,
+.lc-checkout-address:focus-within {
+  outline: 2px solid #181818;
+  outline-offset: 3px;
+}
+
+.lc-checkout-link {
+  justify-self: start;
+  color: #181818;
+  font-size: 13px;
+}
+
+.lc-order-facts,
+.lc-order-totals {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 24px;
+}
+
+.lc-order-facts div,
+.lc-order-totals div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 14px;
+}
+
+.lc-order-facts dt,
+.lc-order-totals dt {
+  color: #6b6b6b;
+}
+
+.lc-order-facts dd,
+.lc-order-totals dd {
+  margin: 0;
+}
+
+.lc-order-totals {
+  margin-top: 24px;
+}
+
+.lc-order-total {
+  padding-top: 12px;
+  border-top: 1px solid #ddd;
+  font-size: 16px !important;
+  font-weight: 600;
+}
+
+.lc-orders-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid #ddd;
+}
+
+.lc-orders-list li {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr auto;
+  gap: 16px;
+  align-items: center;
+  padding: 24px 0;
+  border-bottom: 1px solid #ddd;
+  font-size: 14px;
+}
+
+.lc-orders-list a {
+  color: #181818;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 18px;
+}
+
+.lc-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 767px) {
+  .lc-checkout-layout {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+
+  .lc-orders-list li {
+    grid-template-columns: 1fr auto;
+  }
+}

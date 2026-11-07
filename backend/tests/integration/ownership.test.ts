@@ -133,4 +133,45 @@ describe("orders", () => {
     expect(response.status).toBe(403);
     expect(await prisma.order.count()).toBe(0);
   });
+
+  test("a customer can read their own order, and nobody else can", async () => {
+    await setStock(SKU, 5);
+    const alice = await createCustomer([{ sku: SKU, quantity: 2 }]);
+    const bob = await createCustomer();
+    const { order } = await createPendingOrder(alice.id, {
+      addressId: alice.addressId,
+      idempotencyKey: randomUUID(),
+    });
+
+    const own = await request(app).get(`/api/orders/${order.orderNumber}`).set("Cookie", alice.cookie);
+    expect(own.status).toBe(200);
+    expect(own.headers["cache-control"]).toBe("no-store");
+    expect(own.body.order).toMatchObject({
+      orderNumber: order.orderNumber,
+      status: "PENDING_PAYMENT",
+      shippingRecipientName: "Test Customer",
+    });
+    expect(own.body.order.items).toHaveLength(1);
+    expect(own.body.order.items[0]).toMatchObject({ sku: SKU, quantity: 2 });
+    expect(own.body.order).not.toHaveProperty("userId");
+    expect(own.body.order).not.toHaveProperty("idempotencyKey");
+
+    const other = await request(app).get(`/api/orders/${order.orderNumber}`).set("Cookie", bob.cookie);
+    expect(other.status).toBe(404);
+
+    const anonymous = await request(app).get(`/api/orders/${order.orderNumber}`);
+    expect(anonymous.status).toBe(401);
+  });
+
+  test("returns 404 for a malformed order number", async () => {
+    const alice = await createCustomer();
+    const response = await request(app).get("/api/orders/not-an-order").set("Cookie", alice.cookie);
+    expect(response.status).toBe(404);
+  });
+
+  test("order history is not cached", async () => {
+    const alice = await createCustomer();
+    const response = await request(app).get("/api/orders").set("Cookie", alice.cookie);
+    expect(response.headers["cache-control"]).toBe("no-store");
+  });
 });

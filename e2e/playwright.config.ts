@@ -41,7 +41,9 @@ export default defineConfig({
       reuseExistingServer: false,
       timeout: 60_000,
       env: {
-        NODE_ENV: "test",
+        // Checkout (pending orders without payment) is only enabled in
+        // development. This API serves the disposable database only.
+        NODE_ENV: "development",
         PORT: String(API_PORT),
         STOREFRONT_ORIGIN,
         DATABASE_URL: databaseUrl,

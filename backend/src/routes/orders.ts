@@ -70,6 +70,9 @@ const router = Router();
 // ============================================================
 
 router.get("/", async (req, res) => {
+    // Order history is private customer data.
+    res.set("Cache-Control", "no-store");
+
     try {
         // --------------------------------------------------------
         // SECTION 3.1: VERIFY CUSTOMER SESSION
@@ -139,6 +142,92 @@ router.get("/", async (req, res) => {
 });
 
 // ============================================================
+// GET /api/orders/:orderNumber
+//
+// One order with its items and delivery snapshot, for the
+// order confirmation page. Only the owner can read it; other
+// customers get the same 404 as a missing order.
+// ============================================================
+
+const ORDER_NUMBER_PATTERN = /^LC-[0-9A-F]{16}$/;
+
+router.get("/:orderNumber", async (req, res) => {
+    res.set("Cache-Control", "no-store");
+
+    try {
+        const customerId = await resolveCustomerId(req);
+
+        if (!customerId) {
+            return res.status(401).json({
+                error: "Authentication required",
+            });
+        }
+
+        const { orderNumber } = req.params;
+
+        if (!ORDER_NUMBER_PATTERN.test(orderNumber)) {
+            return res.status(404).json({
+                error: "Order not found",
+            });
+        }
+
+        const order = await prisma.order.findFirst({
+            where: {
+                orderNumber,
+                userId: customerId,
+            },
+            select: {
+                orderNumber: true,
+                status: true,
+                currency: true,
+                subtotalAmount: true,
+                shippingAmount: true,
+                taxAmount: true,
+                totalAmount: true,
+                reservationExpiresAt: true,
+                createdAt: true,
+                shippingRecipientName: true,
+                shippingLine1: true,
+                shippingLine2: true,
+                shippingCity: true,
+                shippingRegion: true,
+                shippingPostalCode: true,
+                shippingCountryCode: true,
+                items: {
+                    orderBy: {
+                        productName: "asc",
+                    },
+                    select: {
+                        productName: true,
+                        sku: true,
+                        selectedOptions: true,
+                        quantity: true,
+                        unitPriceAmount: true,
+                        lineTotalAmount: true,
+                    },
+                },
+            },
+        });
+
+        if (!order) {
+            return res.status(404).json({
+                error: "Order not found",
+            });
+        }
+
+        return res.status(200).json({
+            order,
+        });
+    } catch (error) {
+        console.error("Failed to retrieve order:", error);
+
+        return res.status(500).json({
+            error: "Unable to retrieve order",
+        });
+    }
+});
+
+// ============================================================
 // SECTION: POST CUSTOMER CHECKOUT
 //
 // METHOD: POST
@@ -149,8 +238,9 @@ router.get("/", async (req, res) => {
 // allowing customers to create an order.
 //
 // IMPORTANT:
-// This endpoint is temporarily disabled after validation.
-// The database transaction will be implemented next.
+// Creates a pending-payment order and reserves stock. It is
+// enabled only in development until payments are integrated,
+// so production returns 501 after validation.
 // ============================================================
 
 router.post("/checkout", async (req, res) => {

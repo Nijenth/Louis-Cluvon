@@ -50,6 +50,49 @@ export class CheckoutRejectedError extends Error {
 }
 
 // ============================================================
+// SECTION 2B: CHECKOUT KEY REPLAY CHECK
+// ============================================================
+
+type AddressSnapshotSource = {
+    recipientName: string;
+    phone: string | null;
+    line1: string;
+    line2: string | null;
+    city: string;
+    region: string | null;
+    postalCode: string;
+    countryCode: string;
+};
+
+type OrderShippingSnapshot = {
+    shippingRecipientName: string;
+    shippingPhone: string | null;
+    shippingLine1: string;
+    shippingLine2: string | null;
+    shippingCity: string;
+    shippingRegion: string | null;
+    shippingPostalCode: string;
+    shippingCountryCode: string;
+};
+
+// True when an order's shipping snapshot was copied from this address.
+function addressMatchesOrder(
+    address: AddressSnapshotSource,
+    order: OrderShippingSnapshot,
+): boolean {
+    return (
+        address.recipientName === order.shippingRecipientName &&
+        address.phone === order.shippingPhone &&
+        address.line1 === order.shippingLine1 &&
+        address.line2 === order.shippingLine2 &&
+        address.city === order.shippingCity &&
+        address.region === order.shippingRegion &&
+        address.postalCode === order.shippingPostalCode &&
+        address.countryCode === order.shippingCountryCode
+    );
+}
+
+// ============================================================
 // SECTION 3: CREATE A PENDING-PAYMENT ORDER
 //
 // SECURITY:
@@ -109,12 +152,54 @@ export async function createPendingOrder(
                     currency: true,
                     totalAmount: true,
                     reservationExpiresAt: true,
+                    shippingRecipientName: true,
+                    shippingPhone: true,
+                    shippingLine1: true,
+                    shippingLine2: true,
+                    shippingCity: true,
+                    shippingRegion: true,
+                    shippingPostalCode: true,
+                    shippingCountryCode: true,
                 },
             });
 
             if (existingOrder) {
+                // A key may only replay the request it was first used
+                // for. The cart is already empty after a successful
+                // checkout, so the delivery address is the intent we
+                // can still compare: it must be the customer's own
+                // address with the same details the order captured.
+                const requestedAddress = await tx.customerAddress.findFirst({
+                    where: {
+                        id: input.addressId,
+                        userId,
+                    },
+                });
+
+                if (
+                    !requestedAddress ||
+                    !addressMatchesOrder(requestedAddress, existingOrder)
+                ) {
+                    throw new CheckoutRejectedError(
+                        409,
+                        "This checkout key was already used for a different request",
+                    );
+                }
+
+                const {
+                    shippingRecipientName: _recipientName,
+                    shippingPhone: _phone,
+                    shippingLine1: _line1,
+                    shippingLine2: _line2,
+                    shippingCity: _city,
+                    shippingRegion: _region,
+                    shippingPostalCode: _postalCode,
+                    shippingCountryCode: _countryCode,
+                    ...order
+                } = existingOrder;
+
                 return {
-                    order: existingOrder,
+                    order,
                     repeated: true,
                 };
             }
