@@ -8,6 +8,7 @@
     "scripts/runIntegration.ts",
     "scripts/integration/**/*.ts",
     "tests/integrationSafety.test.ts",
-    "tests/windowsFilesystem.test.ts"
+    "tests/windowsFilesystem.test.ts",
+    "tests/dedicatedTarget.test.ts"
   ]
 }
