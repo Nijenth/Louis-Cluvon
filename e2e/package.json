@@ -1,0 +1,16 @@
+{
+  "name": "louis-cluvon-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Browser smoke tests for the Louis Cluvon storefront.",
+  "scripts": {
+    "test": "tsx run.ts",
+    "test:headed": "tsx run.ts --headed",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/node": "^26.6.5",
+    "tsx": "^4.23.15"
+  }
+}

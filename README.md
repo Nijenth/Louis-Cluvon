@@ -45,10 +45,25 @@ cd frontend && npm run dev   # storefront on http://localhost:5173 (proxies /api
 | `npm run typecheck` | backend | TypeScript for app, scripts, seeds and tests | — |
 | `npm test` | backend | Unit tests (no database) | — |
 | `npm run test:integration` | backend | Checkout, inventory, reservation expiry, catalog API and ownership tests against a **disposable PostgreSQL container** | Docker Desktop running |
+| `npm test` | e2e | Browser smoke tests in Chromium: browse, bag, register, sign in, guest bag merge, address book | Docker Desktop running |
 | `npm run lint` | frontend | ESLint | — |
 | `npm run build` | both | Production build | — |
 
 Integration tests never touch `louis_cluvon_dev`. They refuse to start if `DATABASE_URL` is set in your shell, start a fresh `postgres:18-alpine` container, create a random database with a marker, apply the migrations, verify the marker before writing, and delete the container afterwards. See [ADR-0001](docs/adr/0001-disposable-test-databases.md).
+
+### Browser tests (Playwright)
+
+```bash
+cd e2e
+npm ci
+npx playwright install chromium   # first time only
+npm test                          # or: npm test -- --headed  to watch
+npm run report                    # open the last HTML report
+```
+
+`npm test` starts a disposable database with the catalog, then Playwright starts its own API on port 3101 and storefront on port 5174, so your dev servers on 3001/5173 can keep running. It refuses to run if started any other way. Run `npm ci` in `backend` and `frontend` first.
+
+### CI
 
 GitHub Actions runs all of the above on every push to `main` and on pull requests, and also checks that `schema.prisma` matches the committed migrations.
 
