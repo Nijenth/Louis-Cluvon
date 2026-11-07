@@ -1,0 +1,136 @@
+/**
+ * Authorization tests through the HTTP boundary: customers can only
+ * see and change their own addresses and orders, and mutations need
+ * a session and the storefront Origin.
+ */
+
+import { randomUUID } from "node:crypto";
+import request from "supertest";
+import { beforeEach, describe, expect, test } from "vitest";
+
+import { createApp } from "../../src/app.js";
+import { createPendingOrder } from "../../src/checkout/createPendingOrder.js";
+import {
+  createCustomer,
+  prisma,
+  resetDatabase,
+  setStock,
+  TEST_ORIGIN,
+} from "./helpers.js";
+
+const SKU = "LC01-M-SUI-007-CST-44";
+const app = createApp();
+
+beforeEach(resetDatabase);
+
+describe("addresses", () => {
+  test("a customer only sees their own addresses", async () => {
+    const alice = await createCustomer();
+    const bob = await createCustomer();
+
+    const response = await request(app).get("/api/account/addresses").set("Cookie", bob.cookie);
+
+    expect(response.status).toBe(200);
+    const ids = (response.body.addresses as Array<{ id: string }>).map((a) => a.id);
+    expect(ids).toEqual([bob.addressId]);
+    expect(ids).not.toContain(alice.addressId);
+    expect(response.headers["cache-control"]).toBe("no-store");
+  });
+
+  test("a customer cannot edit another customer's address", async () => {
+    const alice = await createCustomer();
+    const bob = await createCustomer();
+
+    const response = await request(app)
+      .patch(`/api/account/addresses/${alice.addressId}`)
+      .set("Cookie", bob.cookie)
+      .set("Origin", TEST_ORIGIN)
+      .send({ city: "Changed By Bob" });
+
+    expect(response.status).toBe(404);
+    const address = await prisma.customerAddress.findUniqueOrThrow({
+      where: { id: alice.addressId },
+    });
+    expect(address.city).toBe("Test City");
+  });
+
+  test("a customer cannot delete another customer's address", async () => {
+    const alice = await createCustomer();
+    const bob = await createCustomer();
+
+    const response = await request(app)
+      .delete(`/api/account/addresses/${alice.addressId}`)
+      .set("Cookie", bob.cookie)
+      .set("Origin", TEST_ORIGIN);
+
+    expect(response.status).toBe(404);
+    expect(await prisma.customerAddress.count({ where: { id: alice.addressId } })).toBe(1);
+  });
+
+  test("requires a session", async () => {
+    expect((await request(app).get("/api/account/addresses")).status).toBe(401);
+  });
+
+  test("rejects mutations from another origin", async () => {
+    const alice = await createCustomer();
+
+    const response = await request(app)
+      .post("/api/account/addresses")
+      .set("Cookie", alice.cookie)
+      .set("Origin", "https://evil.example")
+      .send({
+        recipientName: "Attacker",
+        line1: "1 Evil Street",
+        city: "Elsewhere",
+        postalCode: "000000",
+        countryCode: "IN",
+      });
+
+    expect(response.status).toBe(403);
+    expect(await prisma.customerAddress.count({ where: { userId: alice.id } })).toBe(1);
+  });
+
+  test("rejects an expired session", async () => {
+    const alice = await createCustomer();
+    await prisma.authSession.updateMany({
+      where: { userId: alice.id },
+      data: { expiresAt: new Date(Date.now() - 1_000) },
+    });
+
+    const response = await request(app).get("/api/account/addresses").set("Cookie", alice.cookie);
+    expect(response.status).toBe(401);
+  });
+});
+
+describe("orders", () => {
+  test("a customer only sees their own orders", async () => {
+    await setStock(SKU, 5);
+    const alice = await createCustomer([{ sku: SKU, quantity: 1 }]);
+    const bob = await createCustomer();
+    const aliceOrder = await createPendingOrder(alice.id, {
+      addressId: alice.addressId,
+      idempotencyKey: randomUUID(),
+    });
+
+    const bobView = await request(app).get("/api/orders").set("Cookie", bob.cookie);
+    const aliceView = await request(app).get("/api/orders").set("Cookie", alice.cookie);
+
+    expect(bobView.status).toBe(200);
+    expect(bobView.body.orders).toEqual([]);
+    expect((aliceView.body.orders as Array<{ id: string }>).map((o) => o.id)).toEqual([
+      aliceOrder.order.id,
+    ]);
+  });
+
+  test("checkout rejects requests without the storefront origin", async () => {
+    const alice = await createCustomer([{ sku: SKU, quantity: 1 }]);
+
+    const response = await request(app)
+      .post("/api/orders/checkout")
+      .set("Cookie", alice.cookie)
+      .send({ addressId: alice.addressId, idempotencyKey: randomUUID() });
+
+    expect(response.status).toBe(403);
+    expect(await prisma.order.count()).toBe(0);
+  });
+});

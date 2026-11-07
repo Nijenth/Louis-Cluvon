@@ -7,16 +7,22 @@
  */
 
 // SECTION 1: IMPORTS
-import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../generated/prisma/client.js";
 
-// SECTION 2: READ PRIVATE DATABASE CONFIGURATION
-// DATABASE_URL is stored in backend/.env, never in source code.
+// SECTION 2: READ DATABASE CONFIGURATION
+// This module deliberately does NOT load backend/.env.
+// Entry points (src/server.ts, seed and maintenance scripts) load it.
+// Integration tests set DATABASE_URL to a disposable container that
+// the test runner created, so importing this module from a test can
+// never pick up the development database. See docs/adr/0001.
 const connectionString = process.env.DATABASE_URL;
 
 if (!connectionString) {
-  throw new Error("DATABASE_URL is missing. Check backend/.env.");
+  throw new Error(
+    "DATABASE_URL is missing. Start the backend through an entry point " +
+      "that loads backend/.env (for example `npm run dev`).",
+  );
 }
 
 // SECTION 3: CONNECT PRISMA TO POSTGRESQL

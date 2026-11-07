@@ -1,26 +1,21 @@
-# Quarantined backend tests
+# Quarantined backend tests (archived)
 
-From the backend directory, run `npm test` for database-free unit tests.
-The Vitest config explicitly lists eligible test files and disables loading
-environment files. Review new unit tests for database or live HTTP access
-before adding them to that list.
+These `.ts.disabled` files are the original database-dependent tests.
+They ran against the development database and are kept only as a
+reference. **Do not rename or run them.**
 
-The `.ts.disabled` files here preserve the original sources and assertions
-for migration. They are reference files. Do not rename or run them against
-a development server or database.
+Their assertions now live in the integration suite, which runs against
+a disposable PostgreSQL container (see
+`docs/adr/0001-disposable-test-databases.md`):
 
-| Archived file | Coverage temporarily unavailable |
+| Archived file | Replacement |
 | --- | --- |
-| `api-smoke.test.ts.disabled` | Eleven HTTP checks for health, catalog validation, search, sorting, pagination, filtering, product detail, images, and missing products. The old suite used whichever server was listening on the local development port. |
-| `testCheckoutTransaction.ts.disabled` | Checkout validation, order creation, inventory reservation, same-key replay, and reservation cleanup. |
-| `testExpiredReservation.ts.disabled` | Releasing expired reservations, cancelling the order, and checking that a second cleanup has no effect. |
-| `testEmptyReservationCleanup.ts.disabled` | Checking that cleanup has no effect when there are no pending orders or reservations. |
+| `api-smoke.test.ts.disabled` | `tests/integration/api.test.ts` |
+| `testCheckoutTransaction.ts.disabled` | `tests/integration/checkout.test.ts` and `tests/integration/reservations.test.ts` |
+| `testExpiredReservation.ts.disabled` | `tests/integration/reservations.test.ts` |
+| `testEmptyReservationCleanup.ts.disabled` | `tests/integration/reservations.test.ts` |
 
-The legacy scripts could use the application's Prisma client. Database
-names and row counts do not prove that a database is disposable. The
-original script paths now stop immediately, with no static or dynamic imports.
+Run them with `npm run test:integration` (requires Docker Desktop).
+Database-free unit tests run with `npm test`.
 
-The npm run test:integration entry point is disabled in Step 2A. It exits
-before loading any runner code. Restore these assertions after the isolated
-PostgreSQL lifecycle is separately authorized and implemented. See
-the [runner design](../../scripts/integration/README.md).
+These files can be deleted once you're comfortable with the new suite.

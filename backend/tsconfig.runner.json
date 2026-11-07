@@ -5,10 +5,8 @@
     "noEmit": true
   },
   "include": [
-    "scripts/runIntegration.ts",
-    "scripts/integration/**/*.ts",
-    "tests/integrationSafety.test.ts",
-    "tests/windowsFilesystem.test.ts",
-    "tests/dedicatedTarget.test.ts"
+    "prisma/**/*.ts",
+    "scripts/**/*.ts",
+    "tests/**/*.ts"
   ]
 }

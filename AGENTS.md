@@ -60,6 +60,13 @@ authorized.
 - Treat a database name, an empty table, localhost, and a non-production
   environment flag as insufficient evidence of isolation. Fail closed if
   the target cannot be proven. Never fall back to the application database.
+- Keep isolation proportionate (see `docs/adr/0001-disposable-test-databases.md`).
+  A PostgreSQL container that the test runner starts for that run, reached
+  only through the connection details the runner received, with no
+  application `.env` loaded and a runner-written marker verified before
+  writes, is sufficient evidence of isolation. Do not add filesystem,
+  cluster-identity, role-attestation, pg_hba, or approval-record checks for
+  this case. Extend the existing harness instead of designing a new one.
 - Never query or modify a persistent application database without explicit
   approval. This includes developer and production databases. Follow the
   global checksum rule and stop writers before taking a database checksum.

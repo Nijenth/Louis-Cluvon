@@ -18,6 +18,9 @@
 // SECTION 1: IMPORT PRISMA
 // ============================================================
 
+// This is an entry point, so it loads backend/.env itself.
+// ES modules evaluate imports in order: env loads before Prisma.
+import "dotenv/config";
 import { prisma } from "../src/db/prisma.js";
 
 // ============================================================
