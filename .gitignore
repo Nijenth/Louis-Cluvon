@@ -7,3 +7,9 @@ coverage/
 !.env.example
 *.log
 *.tsbuildinfo
+
+# Local AI assistant skills
+backend/.agents/
+backend/.claude/
+backend/.windsurf/
+backend/skills-lock.json
