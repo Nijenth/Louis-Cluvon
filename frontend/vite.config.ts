@@ -14,8 +14,9 @@ export default defineConfig({
   server: {
     proxy: {
       // Requests beginning with /api are forwarded to Express.
+      // End-to-end tests point this at their own API server.
       "/api": {
-        target: "http://127.0.0.1:3001",
+        target: process.env.LC_API_PROXY_TARGET ?? "http://127.0.0.1:3001",
         changeOrigin: true,
       },
     },
