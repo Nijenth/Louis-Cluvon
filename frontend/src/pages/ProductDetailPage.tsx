@@ -343,7 +343,7 @@ export default function ProductDetailPage() {
 
   return (
     <main className="catalog-preview">
-      <Link to="/collections">← Back to Collection</Link>
+      <Link to="/collections" className="lc-back-link">← Back to Collection</Link>
 
       {loading && <p>Loading product details...</p>}
 
@@ -398,8 +398,6 @@ export default function ProductDetailPage() {
               )}
 
             <p>{product.description ?? "No description available."}</p>
-
-            <p>Total variants: {product.variants.length}</p>
 
             {/* Generate an option group for each backend option. */}
             {selectedVariant && optionKeys.map((key) => {
