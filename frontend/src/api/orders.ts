@@ -15,7 +15,6 @@ export type OrderStatus =
   | "CANCELLED";
 
 export type OrderSummary = {
-  id: string;
   orderNumber: string;
   status: OrderStatus;
   currency: string;
@@ -54,7 +53,6 @@ export type OrderDetail = {
 };
 
 export type PlacedOrder = {
-  id: string;
   orderNumber: string;
   status: OrderStatus;
   currency: string;

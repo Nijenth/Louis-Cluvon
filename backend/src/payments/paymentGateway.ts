@@ -29,8 +29,10 @@ export type CheckoutSessionRequest = {
   successUrl: string;
   cancelUrl: string;
   expiresAt: Date;
-  // Same key for a retry of the same attempt, so Stripe returns the
-  // session it already created instead of making a second one.
+  // Identifies this exact request (order, previous session and
+  // expiry), so a network retry returns the session Stripe already
+  // created. A new attempt has a new expiry and so a new key: Stripe
+  // rejects reusing a key with different parameters.
   idempotencyKey: string;
 };
 
@@ -59,13 +61,22 @@ function toSessionInfo(session: Stripe.Checkout.Session): CheckoutSessionInfo {
 }
 
 export function createStripeGateway(config: StripeConfig): PaymentGateway {
-  const stripe = new Stripe(config.secretKey);
+  // Stripe calls run while the order row is locked (see
+  // startCheckoutPayment), so bound them: worst case about
+  // 2 × 8 seconds, inside the 20-second transaction timeout.
+  const stripe = new Stripe(config.secretKey, {
+    timeout: 8_000,
+    maxNetworkRetries: 1,
+  });
 
   return {
     async createCheckoutSession(request) {
       const session = await stripe.checkout.sessions.create(
         {
           mode: "payment",
+          // Cards confirm immediately. Delayed methods (bank debits)
+          // could complete days after the reservation is released.
+          allowed_payment_method_types: ["card"],
           client_reference_id: request.orderId,
           customer_email: request.customerEmail,
           line_items: request.lineItems.map((item) => ({
@@ -127,6 +138,12 @@ export function getPaymentGateway(): PaymentGateway | null {
     throw new Error("Payment gateway used before configurePaymentGateway().");
   }
   return gateway;
+}
+
+// For background work that may run where payments were never
+// configured (for example tests of the reservation worker).
+export function getPaymentGatewayIfConfigured(): PaymentGateway | null {
+  return gateway ?? null;
 }
 
 export function setPaymentGatewayForTests(testGateway: PaymentGateway | null): void {

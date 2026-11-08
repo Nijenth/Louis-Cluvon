@@ -20,6 +20,7 @@
 import { randomBytes } from "node:crypto";
 
 import { prisma } from "../db/prisma.js";
+import { compareVariantIds } from "../inventory/lockOrder.js";
 
 import type { Prisma } from "../generated/prisma/client.js";
 
@@ -276,7 +277,7 @@ export async function createPendingOrder(
             // --------------------------------------------------------
 
             const items = [...cart.items].sort((a, b) =>
-                a.variantId.localeCompare(b.variantId),
+                compareVariantIds(a.variantId, b.variantId),
             );
 
             const currency = items[0]?.variant.currency;
@@ -351,7 +352,8 @@ export async function createPendingOrder(
           UPDATE "Inventory"
           SET
             "reserved" = "reserved" + ${item.quantity}::integer,
-            "updatedAt" = NOW()
+            -- Zone-less column storing UTC.
+            "updatedAt" = (NOW() AT TIME ZONE 'UTC')
           WHERE "variantId" = ${item.variantId}
             AND "onHand" - "reserved" >= ${item.quantity}::integer
           RETURNING "variantId"

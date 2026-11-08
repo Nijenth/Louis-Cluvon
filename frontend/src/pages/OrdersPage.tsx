@@ -84,7 +84,7 @@ export default function OrdersPage() {
       ) : (
         <ul className="lc-orders-list" aria-label="Your orders">
           {orders.map((order) => (
-            <li key={order.id}>
+            <li key={order.orderNumber}>
               <Link to={`/account/orders/${encodeURIComponent(order.orderNumber)}`}>
                 {order.orderNumber}
               </Link>

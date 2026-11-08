@@ -48,6 +48,7 @@ import {
     createPendingOrder,
     CheckoutRejectedError,
 } from "../checkout/createPendingOrder.js";
+import { checkoutLimiter, paymentLimiter } from "../http/rateLimits.js";
 import { getPaymentGateway } from "../payments/paymentGateway.js";
 import { startCheckoutPayment } from "../payments/startCheckoutPayment.js";
 
@@ -109,7 +110,6 @@ router.get("/", async (req, res) => {
 
             // Return only the fields needed for order history.
             select: {
-                id: true,
                 orderNumber: true,
                 status: true,
                 currency: true,
@@ -238,7 +238,7 @@ router.get("/:orderNumber", async (req, res) => {
 // redirects there. Amounts come from the stored order.
 // ============================================================
 
-router.post("/:orderNumber/payment", async (req, res) => {
+router.post("/:orderNumber/payment", paymentLimiter, async (req, res) => {
     res.set("Cache-Control", "no-store");
 
     // Same browser-mutation policy as checkout.
@@ -257,9 +257,9 @@ router.post("/:orderNumber/payment", async (req, res) => {
             });
         }
 
-        const { orderNumber } = req.params;
+        const orderNumber = req.params.orderNumber;
 
-        if (!ORDER_NUMBER_PATTERN.test(orderNumber)) {
+        if (typeof orderNumber !== "string" || !ORDER_NUMBER_PATTERN.test(orderNumber)) {
             return res.status(404).json({
                 error: "Order not found",
             });
@@ -314,7 +314,7 @@ router.post("/:orderNumber/payment", async (req, res) => {
 // so production returns 501 after validation.
 // ============================================================
 
-router.post("/checkout", async (req, res) => {
+router.post("/checkout", checkoutLimiter, async (req, res) => {
     // ----------------------------------------------------------
     // SECTION 1: DISABLE RESPONSE CACHING
     // ----------------------------------------------------------
@@ -428,8 +428,12 @@ router.post("/checkout", async (req, res) => {
         // No payment is collected by this endpoint.
         // ====================================================
 
+        // The internal id stays on the server; the order number is
+        // the public identifier.
+        const { id: _internalId, ...publicOrder } = result.order;
+
         return res.status(result.repeated ? 200 : 201).json({
-            order: result.order,
+            order: publicOrder,
             repeated: result.repeated,
         });
 

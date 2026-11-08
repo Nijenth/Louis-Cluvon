@@ -117,9 +117,10 @@ describe("orders", () => {
 
     expect(bobView.status).toBe(200);
     expect(bobView.body.orders).toEqual([]);
-    expect((aliceView.body.orders as Array<{ id: string }>).map((o) => o.id)).toEqual([
-      aliceOrder.order.id,
-    ]);
+    expect(
+      (aliceView.body.orders as Array<{ orderNumber: string }>).map((o) => o.orderNumber),
+    ).toEqual([aliceOrder.order.orderNumber]);
+    expect(aliceView.body.orders[0]).not.toHaveProperty("id");
   });
 
   test("checkout rejects requests without the storefront origin", async () => {

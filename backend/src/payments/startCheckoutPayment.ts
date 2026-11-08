@@ -15,7 +15,10 @@
  *
  * LOCKING: the order row is locked (FOR UPDATE) for the whole call,
  * including the Stripe request, so concurrent "Pay" clicks for the
- * same order run one at a time. Lock order: Order only.
+ * same order run one at a time and can never open two sessions.
+ * The Stripe client's timeouts keep that lock short (see
+ * paymentGateway.ts), and the webhook waits up to 10 seconds for it.
+ * Lock order: Order only.
  */
 
 import { prisma } from "../db/prisma.js";
@@ -128,7 +131,11 @@ export async function startCheckoutPayment(input: {
         successUrl: `${orderUrl}?payment=success`,
         cancelUrl: `${orderUrl}?payment=cancelled`,
         expiresAt: sessionExpiresAt,
-        idempotencyKey: `${order.id}:${order.stripeCheckoutSessionId ?? "first"}`,
+        idempotencyKey: [
+          order.id,
+          order.stripeCheckoutSessionId ?? "first",
+          Math.floor(sessionExpiresAt.getTime() / 1000),
+        ].join(":"),
       });
 
       if (!session.url) {
@@ -149,7 +156,7 @@ export async function startCheckoutPayment(input: {
 
       return { url: session.url };
     },
-    // Allows for the Stripe request inside the transaction.
-    { timeout: 20_000 },
+    // Allows for the bounded Stripe request inside the transaction.
+    { maxWait: 10_000, timeout: 20_000 },
   );
 }

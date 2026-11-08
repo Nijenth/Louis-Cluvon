@@ -82,6 +82,17 @@ Payments are optional. Without Stripe settings, orders are reserved but "Pay Now
 
 Only test keys are accepted; the API refuses to start with a live key. How payments are confirmed is described in [ADR-0002](docs/adr/0002-stripe-checkout-payments.md).
 
+### Production jobs
+
+Unpaid orders hold stock until their reservation expires. In development the API releases them every minute. In production, run this from a scheduler (for example the hosting platform's cron) **every minute**:
+
+```bash
+npm run build                      # once, at deploy
+npm run job:release-reservations   # scheduled
+```
+
+It prints how many orders it cancelled, kept for a pending payment, or failed, and exits with code 1 if any failed, so the scheduler can alert. Several copies can run at once safely.
+
 ### CI
 
 GitHub Actions runs all of the above on every push to `main` and on pull requests, and also checks that `schema.prisma` matches the committed migrations.

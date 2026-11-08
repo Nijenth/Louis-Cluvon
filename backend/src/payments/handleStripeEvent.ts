@@ -17,7 +17,7 @@
  *   for manual reconciliation. Nothing is refunded automatically.
  *
  * LOCKING: Order row (FOR UPDATE), then Inventory rows in variantId
- * order, the same order the reservation release uses.
+ * order (src/inventory/lockOrder.ts), like checkout and release.
  *
  * Throwing rolls everything back, including the PaymentEvent row,
  * so Stripe's retry processes the event again.
@@ -27,6 +27,7 @@ import type Stripe from "stripe";
 
 import { prisma } from "../db/prisma.js";
 import type { Prisma } from "../generated/prisma/client.js";
+import { compareVariantIds } from "../inventory/lockOrder.js";
 import { STRIPE_APP_TAG } from "./paymentGateway.js";
 
 export type PaymentEventOutcome =
@@ -41,6 +42,7 @@ export type PaymentEventOutcome =
   | "session_mismatch"
   | "amount_mismatch"
   | "paid_after_cancellation"
+  | "inventory_inconsistent"
   | "not_payable";
 
 const SESSION_EVENT_TYPES = new Set([
@@ -56,11 +58,14 @@ const NEEDS_REVIEW = new Set<PaymentEventOutcome>([
   "session_mismatch",
   "amount_mismatch",
   "paid_after_cancellation",
+  "inventory_inconsistent",
   "not_payable",
 ]);
 
 export async function handleStripeEvent(event: Stripe.Event): Promise<PaymentEventOutcome> {
-  if (!SESSION_EVENT_TYPES.has(event.type)) {
+  // Only test-mode keys are allowed (stripeConfig.ts), so a live
+  // event can only be a misconfiguration: never act on it.
+  if (event.livemode || !SESSION_EVENT_TYPES.has(event.type)) {
     return "ignored";
   }
 
@@ -95,7 +100,10 @@ export async function handleStripeEvent(event: Stripe.Event): Promise<PaymentEve
     });
 
     return result;
-  });
+  },
+  // Waits for a "Pay" request that holds the order lock (bounded
+  // by its Stripe timeouts) instead of failing and relying on retry.
+  { maxWait: 10_000, timeout: 20_000 });
 
   if (NEEDS_REVIEW.has(outcome)) {
     // Event and order ids only; no customer or card data.
@@ -146,6 +154,11 @@ async function applyToOrder(
     return "awaiting_async_payment";
   }
 
+  // A payment for any session other than the order's current one
+  // (for example a second charge) always needs a person.
+  if (session.id !== order.stripeCheckoutSessionId) {
+    return "session_mismatch";
+  }
   if (order.status === "CONFIRMED") {
     return "already_confirmed";
   }
@@ -154,9 +167,6 @@ async function applyToOrder(
   }
   if (order.status !== "PENDING_PAYMENT") {
     return "not_payable";
-  }
-  if (session.id !== order.stripeCheckoutSessionId) {
-    return "session_mismatch";
   }
   if (
     session.amount_total !== order.totalAmount ||
@@ -173,22 +183,33 @@ async function applyToOrder(
     }
   }
 
-  for (const variantId of [...quantities.keys()].sort()) {
+  const variantIds = [...quantities.keys()].sort(compareVariantIds);
+
+  // Lock and check every row first, so a problem is recorded
+  // durably (and the order left untouched) instead of rolling back
+  // and leaving Stripe to retry an event that can never succeed.
+  for (const variantId of variantIds) {
     const quantity = quantities.get(variantId)!;
-    const consumed = await tx.$queryRaw<Array<{ variantId: string }>>`
+    const rows = await tx.$queryRaw<Array<{ onHand: number; reserved: number }>>`
+      SELECT "onHand", "reserved" FROM "Inventory"
+      WHERE "variantId" = ${variantId}
+      FOR UPDATE
+    `;
+    const row = rows[0];
+    if (!row || row.onHand < quantity || row.reserved < quantity) {
+      return "inventory_inconsistent";
+    }
+  }
+
+  for (const variantId of variantIds) {
+    const quantity = quantities.get(variantId)!;
+    await tx.$executeRaw`
       UPDATE "Inventory"
       SET "onHand" = "onHand" - ${quantity}::integer,
           "reserved" = "reserved" - ${quantity}::integer,
           "updatedAt" = (NOW() AT TIME ZONE 'UTC')
       WHERE "variantId" = ${variantId}
-        AND "onHand" >= ${quantity}::integer
-        AND "reserved" >= ${quantity}::integer
-      RETURNING "variantId"
     `;
-    if (consumed.length !== 1) {
-      // Reserved stock should always cover a pending order.
-      throw new Error(`Inventory for order ${order.id} is inconsistent`);
-    }
   }
 
   await tx.order.update({
