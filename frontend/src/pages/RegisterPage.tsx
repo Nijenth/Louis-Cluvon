@@ -24,12 +24,14 @@ import { registerUser } from "../api/auth";
 
 // Reuse the existing luxury authentication design.
 import "./LoginPage.css";
+import { usePageTitle } from "../utils/usePageTitle";
 
 // ============================================================
 // SECTION 2: REGISTRATION COMPONENT
 // ============================================================
 
 export default function RegisterPage() {
+  usePageTitle("Create Account");
   // SECTION 2.1: CUSTOMER INPUT
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");

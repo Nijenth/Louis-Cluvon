@@ -25,6 +25,7 @@ import { useAuth } from "../auth/AuthContext";
 import "./ShoppingBagPage.css";
 import "./CheckoutPage.css";
 import { countryName } from "../utils/country";
+import { usePageTitle } from "../utils/usePageTitle";
 
 // Reservation times are stored in UTC; show them in the customer's time.
 function formatTime(isoInstant: string): string {
@@ -44,6 +45,7 @@ function wait(milliseconds: number): Promise<void> {
 
 export default function OrderDetailPage() {
   const { orderNumber = "" } = useParams();
+  usePageTitle(orderNumber ? `Order ${orderNumber}` : "Order");
   const [searchParams] = useSearchParams();
   const paymentReturn = searchParams.get("payment");
   const { user, isLoading: isLoadingAuth } = useAuth();

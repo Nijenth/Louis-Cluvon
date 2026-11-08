@@ -110,3 +110,18 @@ test("unknown addresses show a not-found page", async ({ page }) => {
   await page.goto("/products/no-such-product");
   await expect(page.getByRole("heading", { level: 1, name: "Product Not Found" })).toBeVisible();
 });
+
+test("every page names itself in the browser tab", async ({ page }) => {
+  await page.goto("/");
+  await expect(page).toHaveTitle("Louis Cluvon | Luxury Fashion");
+  await page.goto("/collections?department=MEN");
+  await expect(page).toHaveTitle("Men Collection | Louis Cluvon");
+  await page.goto("/products/keystone-bag");
+  await expect(page).toHaveTitle("Keystone Bag | Louis Cluvon");
+  await page.goto("/bag");
+  await expect(page).toHaveTitle("Shopping Bag | Louis Cluvon");
+  await page.goto("/faq");
+  await expect(page).toHaveTitle("Frequently Asked Questions | Louis Cluvon");
+  await page.goto("/no-such-page");
+  await expect(page).toHaveTitle("Page Not Found | Louis Cluvon");
+});

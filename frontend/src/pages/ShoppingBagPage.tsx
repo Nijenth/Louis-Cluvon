@@ -31,6 +31,7 @@ import {
 } from "../api/cart";
 
 import "./ShoppingBagPage.css";
+import { usePageTitle } from "../utils/usePageTitle";
 
 // SECTION 2: FORMAT DATABASE PRICES
 // PostgreSQL stores $4,800 as 480000 cents.
@@ -46,6 +47,7 @@ function formatMoney(price: CartMoney): string {
 // ============================================================
 
 export default function ShoppingBagPage() {
+  usePageTitle("Shopping Bag");
   // Store the cart items returned by Express.
   const [items, setItems] = useState<CartItem[]>([]);
 

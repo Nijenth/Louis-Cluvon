@@ -4,7 +4,9 @@
 // Privacy and so on), so they look like one family.
 // ============================================================
 
-import { useEffect, type ReactNode } from "react";
+import type { ReactNode } from "react";
+
+import { usePageTitle } from "../utils/usePageTitle";
 
 import "./InfoLayout.css";
 
@@ -16,12 +18,7 @@ type InfoLayoutProps = {
 };
 
 export default function InfoLayout({ eyebrow, title, intro, children }: InfoLayoutProps) {
-  useEffect(() => {
-    document.title = `${title} | Louis Cluvon`;
-    return () => {
-      document.title = "Louis Cluvon";
-    };
-  }, [title]);
+  usePageTitle(title);
 
   return (
     <main className="lc-info">

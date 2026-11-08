@@ -15,6 +15,7 @@ import {
 import { useAuth } from "../auth/AuthContext";
 import "./ShoppingBagPage.css";
 import "./CheckoutPage.css";
+import { usePageTitle } from "../utils/usePageTitle";
 
 function formatDate(isoInstant: string): string {
   return new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(
@@ -23,6 +24,7 @@ function formatDate(isoInstant: string): string {
 }
 
 export default function OrdersPage() {
+  usePageTitle("Your Orders");
   const { user, isLoading: isLoadingAuth } = useAuth();
   const [orders, setOrders] = useState<OrderSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
