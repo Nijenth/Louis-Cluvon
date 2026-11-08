@@ -19,6 +19,7 @@
 
 import express from "express";
 import cookieParser from "cookie-parser";
+import helmet from "helmet";
 
 import productsRouter from "./routes/products.js";
 import cartRouter from "./routes/cart.js";
@@ -33,6 +34,12 @@ import paymentsRouter from "./routes/payments.js";
 
 export function createApp() {
   const app = express();
+
+  // SECTION 2.0: SECURITY HEADERS
+  // nosniff, frame protection, a strict CSP for API responses, HSTS,
+  // and no X-Powered-By. The storefront's own headers are set by
+  // whatever serves the built frontend.
+  app.use(helmet());
 
   // SECTION 2.1: PAYMENT WEBHOOKS
   // Mounted before express.json(): Stripe signatures are checked

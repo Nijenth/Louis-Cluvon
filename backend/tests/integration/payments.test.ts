@@ -371,6 +371,8 @@ describe("POST /api/payments/stripe/webhook", () => {
 
   test("records payment for an order that was already cancelled", async () => {
     const { order } = await paidOrder();
+    // Stripe reports the session expired, so the worker may release it.
+    gateway.sessions.get(order.stripeCheckoutSessionId!)!.status = "expired";
     await prisma.order.update({
       where: { id: order.id },
       data: { reservationExpiresAt: new Date(Date.now() - 1_000) },
@@ -398,6 +400,31 @@ describe("POST /api/payments/stripe/webhook", () => {
     expect(response.status).toBe(200);
     expect(response.body.outcome).toBe("ignored");
     expect(await prisma.paymentEvent.count()).toBe(0);
+  });
+
+  test("ignores live-mode events (only test mode is allowed)", async () => {
+    const { order } = await paidOrder();
+    const response = await sendWebhook({ ...completedEvent(order), livemode: true });
+    expect(response.body.outcome).toBe("ignored");
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).status).toBe(
+      "PENDING_PAYMENT",
+    );
+  });
+
+  test("records inconsistent stock for review without touching the order", async () => {
+    const { order } = await paidOrder();
+    const variant = await prisma.productVariant.findUniqueOrThrow({ where: { sku: SKU } });
+    await prisma.inventory.update({ where: { variantId: variant.id }, data: { reserved: 0 } });
+
+    const response = await sendWebhook(completedEvent(order));
+
+    expect(response.status).toBe(200);
+    expect(response.body.outcome).toBe("inventory_inconsistent");
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).status).toBe(
+      "PENDING_PAYMENT",
+    );
+    expect(await getInventory(SKU)).toEqual({ onHand: 5, reserved: 0 });
+    expect((await prisma.paymentEvent.findFirstOrThrow()).outcome).toBe("inventory_inconsistent");
   });
 
   test("ignores event types the store does not use", async () => {
@@ -444,5 +471,77 @@ describe("POST /api/payments/stripe/webhook", () => {
     expect(results.every((r) => r.status === 200)).toBe(true);
     expect(results.map((r) => r.body.outcome).sort()).toEqual(["confirmed", "duplicate", "duplicate"]);
     expect(await getInventory(SKU)).toEqual({ onHand: 3, reserved: 0 });
+  });
+});
+
+// ------------------------------------------------------------
+// Reservation release and payments together
+// ------------------------------------------------------------
+
+describe("reservation release with Stripe sessions", () => {
+  async function expire(orderId: string) {
+    await prisma.order.update({
+      where: { id: orderId },
+      data: { reservationExpiresAt: new Date(Date.now() - 1_000) },
+    });
+  }
+
+  test("a paid order whose webhook is late is kept, then confirmed", async () => {
+    const { order } = await paidOrder();
+    gateway.sessions.get(order.stripeCheckoutSessionId!)!.status = "complete";
+    await expire(order.id);
+
+    expect(await releaseExpiredReservations()).toBe(0);
+
+    const kept = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+    expect(kept.status).toBe("PENDING_PAYMENT");
+    expect(kept.reservationExpiresAt!.getTime()).toBeGreaterThan(Date.now() + 25 * 60 * 1000);
+    expect(await getInventory(SKU)).toEqual({ onHand: 5, reserved: 2 });
+
+    const response = await sendWebhook(completedEvent(order));
+    expect(response.body.outcome).toBe("confirmed");
+    expect(await getInventory(SKU)).toEqual({ onHand: 3, reserved: 0 });
+  });
+
+  test("an order whose Stripe page is still open is kept", async () => {
+    const { order } = await paidOrder();
+    await expire(order.id);
+
+    expect(await releaseExpiredReservations()).toBe(0);
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).status).toBe(
+      "PENDING_PAYMENT",
+    );
+  });
+
+  test("an order whose Stripe session expired is released", async () => {
+    const { order } = await paidOrder();
+    gateway.sessions.get(order.stripeCheckoutSessionId!)!.status = "expired";
+    await expire(order.id);
+
+    expect(await releaseExpiredReservations()).toBe(1);
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).status).toBe(
+      "CANCELLED",
+    );
+    expect(await getInventory(SKU)).toEqual({ onHand: 5, reserved: 0 });
+  });
+
+  test("if Stripe can't be reached, the order is kept and the failure reported", async () => {
+    const { order } = await paidOrder();
+    gateway.retrieveCheckoutSession = async () => {
+      throw new Error("Stripe unavailable");
+    };
+    await expire(order.id);
+
+    const { releaseExpiredReservationsDetailed } = await import(
+      "../../src/checkout/releaseExpiredReservations.js"
+    );
+    expect(await releaseExpiredReservationsDetailed()).toEqual({
+      cancelled: 0,
+      deferred: 0,
+      failed: 1,
+    });
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).status).toBe(
+      "PENDING_PAYMENT",
+    );
   });
 });

@@ -1,0 +1,29 @@
+/**
+ * FILE: src/http/rateLimits.ts
+ * PURPOSE: Per-IP limits for the expensive customer actions.
+ *
+ * Checkout reserves stock and payment creates Stripe sessions, so
+ * both are limited to stop a script from tying up inventory or
+ * spamming the payment provider. Limits are generous for real
+ * customers. Counters live in memory, per server process.
+ */
+
+import rateLimit from "express-rate-limit";
+
+const FIFTEEN_MINUTES = 15 * 60 * 1000;
+
+export const checkoutLimiter = rateLimit({
+  windowMs: FIFTEEN_MINUTES,
+  limit: 30,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { error: "Too many checkout attempts. Please wait a few minutes." },
+});
+
+export const paymentLimiter = rateLimit({
+  windowMs: FIFTEEN_MINUTES,
+  limit: 60,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { error: "Too many payment attempts. Please wait a few minutes." },
+});
