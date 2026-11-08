@@ -212,6 +212,12 @@ router.get("/", async (req, res) => {
       department: true,
       categoryName: true,
       isNew: true,
+      // The first gallery image, for the collection grid.
+      images: {
+        orderBy: { position: "asc" },
+        take: 1,
+        select: { src: true, altText: true },
+      },
       variants: {
         select: {
           priceAmount: true,
@@ -345,6 +351,7 @@ router.get("/", async (req, res) => {
         department: product.department,
         categoryName: product.categoryName,
         isNew: product.isNew,
+        image: product.images[0] ?? null,
 
         // Amounts use integer currency minor units.
         priceFrom: cheapestVariant

@@ -8,6 +8,7 @@
 
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
+import NotFoundPage from "./NotFoundPage";
 import "./ProductDetailPage.css";
 import ProductGallery, { type ProductImage, } from "../components/ProductGallery";
 import { useCart } from "../cart/CartContext";
@@ -331,13 +332,22 @@ export default function ProductDetailPage() {
   // SECTION 9: RENDER THE PRODUCT PAGE
   // ==========================================================
 
+  if (error === "Product not found") {
+    return (
+      <NotFoundPage
+        title="Product Not Found"
+        message="This piece isn't in the collection any more, or the link is mistyped."
+      />
+    );
+  }
+
   return (
     <main className="catalog-preview">
       <Link to="/collections">← Back to Collection</Link>
 
       {loading && <p>Loading product details...</p>}
 
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">We couldn't load this product. Please try again.</p>}
 
       {!loading && !error && product && (
         <article className="lc-product-detail">

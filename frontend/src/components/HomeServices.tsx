@@ -4,24 +4,10 @@
 // original Louis Cluvon Figma homepage.
 // ============================================================
 
-import "./HomeServices.css";
+import { Link } from "react-router";
 
-// SECTION 1: Define our service information.
-// These image files already came with the homepage asset kit.
-const services = [
-  {
-    title: "Collect in Store",
-    image: "/media/homepage/collect-in-store.webp",
-  },
-  {
-    title: "Personalization",
-    image: "/media/homepage/personalization.webp",
-  },
-  {
-    title: "Book an Appointment",
-    image: "/media/homepage/book-appointment.webp",
-  },
-];
+import { SERVICES } from "../content/services";
+import "./HomeServices.css";
 
 // SECTION 2: Display the services section.
 export default function HomeServices() {
@@ -40,15 +26,16 @@ export default function HomeServices() {
 
       {/* SECTION 4: Render the three service cards */}
       <div className="lc-services__grid">
-        {services.map((service) => (
-          <article
+        {SERVICES.map((service) => (
+          <Link
             className="lc-services__card"
-            key={service.title}
+            key={service.id}
+            to={`/services#${service.id}`}
           >
             <img
               className="lc-services__image"
               src={service.image}
-              alt={`${service.title} at Louis Cluvon`}
+              alt=""
               width={312}
               height={316}
               loading="lazy"
@@ -57,7 +44,7 @@ export default function HomeServices() {
             <h3 className="lc-services__title">
               {service.title}
             </h3>
-          </article>
+          </Link>
         ))}
       </div>
     </section>

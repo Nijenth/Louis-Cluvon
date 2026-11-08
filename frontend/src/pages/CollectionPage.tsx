@@ -2,105 +2,170 @@
 // FILE: frontend/src/pages/CollectionPage.tsx
 //
 // PURPOSE:
-// Fetch real products from Express and display our catalog.
+// The catalogue, with department tabs and search. Filters live
+// in the URL (?department=MEN&search=suit), so links from the
+// homepage open the right view and Back works as expected.
 // ============================================================
 
-// SECTION 1: Imports.
-import { useEffect, useState } from "react";
-import { Link } from "react-router";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Link, useLocation, useSearchParams } from "react-router";
 
 import ProductGrid from "../components/ProductGrid";
+import type { CatalogResponse, Product } from "../types/product";
+import "./CollectionPage.css";
 
-import type {
-  Product,
-  CatalogResponse,
-} from "../types/product";
+const DEPARTMENTS = [
+  { value: "", label: "All" },
+  { value: "WOMEN", label: "Women" },
+  { value: "MEN", label: "Men" },
+  { value: "LEATHER_GOODS", label: "Leather Goods" },
+] as const;
 
-// SECTION 2: Collection page component.
+type LoadState =
+  | { status: "loading" }
+  | { status: "error" }
+  | { status: "ready"; products: Product[] };
+
 export default function CollectionPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+  const searchInput = useRef<HTMLInputElement>(null);
 
-  // Store products retrieved from the database.
-  const [products, setProducts] = useState<Product[]>([]);
+  const requested = searchParams.get("department") ?? "";
+  const department = DEPARTMENTS.some((d) => d.value === requested) ? requested : "";
+  const search = (searchParams.get("search") ?? "").slice(0, 80);
+  const heading = DEPARTMENTS.find((d) => d.value === department && d.value)?.label ?? "Our Collection";
 
-  // Track the API request.
-  const [loading, setLoading] = useState(true);
+  const [state, setState] = useState<LoadState>({ status: "loading" });
+  const [draft, setDraft] = useState(search);
+  const [attempt, setAttempt] = useState(0);
 
-  // Store any API error.
-  const [error, setError] = useState<string | null>(null);
+  // The search icon on the homepage lands here with focus in the box.
+  const focusSearch =
+    typeof location.state === "object" &&
+    location.state !== null &&
+    "focusSearch" in location.state &&
+    location.state.focusSearch === true;
+  useEffect(() => {
+    if (focusSearch) {
+      searchInput.current?.focus();
+    }
+  }, [focusSearch]);
 
-  // SECTION 3: Fetch products when the page loads.
   useEffect(() => {
     const controller = new AbortController();
+    const query = new URLSearchParams({ limit: "24" });
+    if (department) query.set("department", department);
+    if (search) query.set("search", search);
 
-    async function loadProducts() {
+    void (async () => {
+      setState({ status: "loading" });
       try {
-        // Request products through the Vite proxy.
-        const response = await fetch("/api/products", {
-          signal: controller.signal,
-        });
-
+        const response = await fetch(`/api/products?${query}`, { signal: controller.signal });
         if (!response.ok) {
           throw new Error(`API returned HTTP ${response.status}`);
         }
-
-        // Convert JSON to our typed API response.
-        const result =
-          (await response.json()) as CatalogResponse;
-
+        const result = (await response.json()) as CatalogResponse;
         if (!Array.isArray(result.data)) {
           throw new Error("Invalid product data received");
         }
-
-        // Update React state.
-        setProducts(result.data);
-
-      } catch (err) {
-        if (controller.signal.aborted) return;
-
-        setError(
-          err instanceof Error ? err.message : "Unknown error"
-        );
-
-      } finally {
+        setState({ status: "ready", products: result.data });
+      } catch {
         if (!controller.signal.aborted) {
-          setLoading(false);
+          setState({ status: "error" });
         }
       }
-    }
-
-    void loadProducts();
+    })();
 
     return () => controller.abort();
-  }, []);
+  }, [department, search, attempt]);
 
-  // SECTION 4: Display the shopping catalog.
+  function updateFilters(next: { department?: string; search?: string }) {
+    const params = new URLSearchParams(searchParams);
+    for (const [key, value] of Object.entries(next)) {
+      if (value) params.set(key, value);
+      else params.delete(key);
+    }
+    setSearchParams(params);
+  }
+
+  function handleSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    updateFilters({ search: draft.trim() });
+  }
+
+  function clearSearch() {
+    setDraft("");
+    updateFilters({ search: "" });
+  }
+
   return (
-    <main>
-      <section className="catalog-preview">
+    <main className="lc-collection">
+      <header className="lc-collection__header">
+        <p className="lc-collection__eyebrow">Louis Cluvon</p>
+        <h1>{heading}</h1>
+      </header>
 
-        {/* Navigate back to the homepage. */}
-        <Link to="/">← Louis Cluvon Home</Link>
+      <div className="lc-collection__controls">
+        <nav aria-label="Departments">
+          <ul className="lc-collection__tabs">
+            {DEPARTMENTS.map((d) => (
+              <li key={d.label}>
+                <Link
+                  to={d.value ? `/collections?department=${d.value}` : "/collections"}
+                  aria-current={d.value === department ? "page" : undefined}
+                >
+                  {d.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
 
-        <h1>Our Collection</h1>
+        <form className="lc-collection__search" role="search" onSubmit={handleSearch}>
+          <label htmlFor="lc-collection-search">Search the collection</label>
+          <input
+            id="lc-collection-search"
+            ref={searchInput}
+            type="search"
+            placeholder="Search"
+            maxLength={80}
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+          />
+          <button type="submit">Search</button>
+        </form>
+      </div>
 
-        {/* Loading state */}
-        {loading && <p>Loading products...</p>}
+      {search && (
+        <p className="lc-collection__summary" role="status">
+          Results for “{search}”{" "}
+          <button type="button" onClick={clearSearch}>
+            Clear search
+          </button>
+        </p>
+      )}
 
-        {/* Error state */}
-        {error && <p role="alert">Error: {error}</p>}
+      {state.status === "loading" && <p role="status">Loading products...</p>}
 
-        {/* Product catalog */}
-        {!loading && !error && (
-          <>
-            {products.length === 0 && (
-              <p>No products available.</p>
-            )}
+      {state.status === "error" && (
+        <div role="alert" className="lc-collection__message">
+          <p>We couldn't load the collection.</p>
+          <button type="button" onClick={() => setAttempt((n) => n + 1)}>
+            Try again
+          </button>
+        </div>
+      )}
 
-            <ProductGrid products={products} />
-          </>
-        )}
-
-      </section>
+      {state.status === "ready" &&
+        (state.products.length === 0 ? (
+          <div className="lc-collection__message">
+            <p>No pieces match{search ? ` “${search}”` : " this selection"}.</p>
+            <Link to="/collections">View the whole collection</Link>
+          </div>
+        ) : (
+          <ProductGrid products={state.products} />
+        ))}
     </main>
   );
 }

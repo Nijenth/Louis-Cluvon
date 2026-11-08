@@ -1,72 +1,46 @@
 // ============================================================
 // FILE: frontend/src/components/ProductCard.tsx
-//
-// PURPOSE:
-// Display one Louis Cluvon product using data received
-// from its parent component.
-//
-// This component does NOT fetch data from the backend.
-// It receives an existing product through props.
+// PURPOSE: One product in the collection grid. The whole card
+// is a single link to the product page.
 // ============================================================
 
-// SECTION 1: IMPORT OUR SHARED PRODUCT TYPE
-import type { Product } from "../types/product";
-
-// Link between pages without a full browser reload.
 import { Link } from "react-router";
 
-// SECTION 2: DEFINE THE COMPONENT'S PROPS
-// Props are information passed from a parent component.
+import type { Product } from "../types/product";
+
 type ProductCardProps = {
   product: Product;
 };
 
-// SECTION 3: FORMAT DATABASE PRICES
-// PostgreSQL stores USD amounts in cents.
-// Example: 410000 cents becomes $4,100.00.
-function formatPrice(price: Product["priceFrom"]): string {
-  // Handle products that have no starting price.
-  if (!price) {
-    return "Price unavailable";
-  }
-
-  // Convert the amount into its display currency.
+// Prices arrive in minor units (cents).
+function formatPrice(price: NonNullable<Product["priceFrom"]>): string {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: price.currency,
   }).format(price.amount / 100);
 }
 
-// SECTION 4: CREATE THE REUSABLE PRODUCT COMPONENT
-export default function ProductCard({
-  product,
-}: ProductCardProps) {
+export default function ProductCard({ product }: ProductCardProps) {
   return (
-    <article className="product-card">
-      {/* SECTION 4A: DISPLAY PRODUCT BADGES */}
-      {product.isNew && <p>New Arrival</p>}
-
-      {/* SECTION 4B: DISPLAY PRODUCT INFORMATION */}
-      {/* Open the selected product's detail page. */}
-      <h3>
-        <Link to={`/products/${encodeURIComponent(product.slug)}`}>
-          {product.name}
-        </Link>
-      </h3>
-
-      <p>Category: {product.categoryName}</p>
-
-      {/* SECTION 4C: DISPLAY STARTING PRICE */}
-      <p>Price: {formatPrice(product.priceFrom)}</p>
-
-      {/* SECTION 4D: DISPLAY STOCK AVAILABILITY */}
-      <p>
-        {product.isAvailable
-          ? "Available"
-          : "Out of stock"}
+    <article className="lc-product-card">
+      <Link className="lc-product-card__link" to={`/products/${encodeURIComponent(product.slug)}`}>
+        <div className="lc-product-card__media">
+          {product.image ? (
+            <img src={product.image.src} alt="" loading="lazy" />
+          ) : (
+            <span className="lc-product-card__placeholder" aria-hidden="true">
+              LC
+            </span>
+          )}
+          {product.isNew && <span className="lc-product-card__badge">New</span>}
+        </div>
+        <h2 className="lc-product-card__name">{product.name}</h2>
+      </Link>
+      <p className="lc-product-card__category">{product.categoryName}</p>
+      <p className="lc-product-card__price">
+        {product.priceFrom ? `From ${formatPrice(product.priceFrom)}` : "Price on request"}
       </p>
-
-      <hr />
+      {!product.isAvailable && <p className="lc-product-card__stock">Out of stock</p>}
     </article>
   );
 }

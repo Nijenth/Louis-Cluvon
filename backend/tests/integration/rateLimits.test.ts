@@ -61,3 +61,17 @@ describe("rate limits", () => {
     }
   });
 });
+
+describe("newsletter rate limit", () => {
+  test("newsletter requests are limited to 10 per 15 minutes", async () => {
+    const attempt = () =>
+      request(app).post("/api/newsletter/subscribe").set("Origin", TEST_ORIGIN).send({ email: "x" });
+
+    for (let i = 0; i < 10; i++) {
+      expect((await attempt()).status).toBe(400);
+    }
+    const limited = await attempt();
+    expect(limited.status).toBe(429);
+    expect(limited.body.error).toMatch(/Too many requests/);
+  });
+});

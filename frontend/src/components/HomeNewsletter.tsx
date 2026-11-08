@@ -1,42 +1,39 @@
 // ============================================================
 // FILE: frontend/src/components/HomeNewsletter.tsx
-//
-// PURPOSE:
-// Display the newsletter section from the original
-// Louis Cluvon homepage design.
-//
-// NOTE:
-// Email subscriptions are not connected to the backend yet.
+// PURPOSE: Newsletter sign-up on the homepage. Sign-ups are
+// stored by the API; no emails are sent yet.
 // ============================================================
 
+import { Link } from "react-router";
+
+import { subscribeToNewsletter } from "../api/newsletter";
+import NewsletterForm from "./NewsletterForm";
 import "./HomeNewsletter.css";
 
-// SECTION 1: Newsletter component.
 export default function HomeNewsletter() {
   return (
-    <section
-      className="lc-newsletter"
-      aria-labelledby="lc-newsletter-heading"
-    >
-      {/* SECTION 2: Newsletter heading */}
-      <h2
-        id="lc-newsletter-heading"
-        className="lc-newsletter__heading"
-      >
+    <section className="lc-newsletter" aria-labelledby="lc-newsletter-heading">
+      <h2 id="lc-newsletter-heading" className="lc-newsletter__heading">
         SIGN UP FOR LOUIS CLUVON UPDATES
       </h2>
 
-      {/* SECTION 3: Newsletter description */}
       <p className="lc-newsletter__description">
         Get exclusive updates on the collection's launch,
         personalized communication and the House's latest news.
       </p>
 
-      {/* SECTION 4: Visual placeholder from the Figma design.
-          This isn't a working subscription control yet. */}
-      <span className="lc-newsletter__subscribe">
-        Subscribe
-      </span>
+      <NewsletterForm
+        className="lc-newsletter__form"
+        action={subscribeToNewsletter}
+        buttonLabel="Subscribe"
+        busyLabel="Subscribing..."
+        successMessage="Thank you. You're on the list for Louis Cluvon updates."
+      />
+
+      <p className="lc-newsletter__legal">
+        You can <Link to="/unsubscribe">unsubscribe</Link> at any time. See our{" "}
+        <Link to="/privacy">Privacy Policy</Link>.
+      </p>
     </section>
   );
 }

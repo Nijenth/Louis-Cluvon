@@ -44,16 +44,29 @@ import AddressBookPage from "./pages/AddressBookPage";
 import CheckoutPage from "./pages/CheckoutPage";
 import OrdersPage from "./pages/OrdersPage";
 import OrderDetailPage from "./pages/OrderDetailPage";
+import NotFoundPage from "./pages/NotFoundPage";
+import ContactPage from "./pages/info/ContactPage";
+import ServicesPage from "./pages/info/ServicesPage";
+import FaqPage from "./pages/info/FaqPage";
+import AboutPage from "./pages/info/AboutPage";
+import EthicsPage from "./pages/info/EthicsPage";
+import PrivacyPage from "./pages/info/PrivacyPage";
+import CookiePolicyPage from "./pages/info/CookiePolicyPage";
+import UnsubscribePage from "./pages/info/UnsubscribePage";
+import ScrollManager from "./components/ScrollManager";
+import SiteFooter from "./components/SiteFooter";
 
 // SECTION 4: Route configuration.
 function App() {
   const { pathname } = useLocation();
+  const isHome = pathname === "/";
 
   return (
     <AuthProvider>
       <CartProvider>
-        {/* Preserve the homepage's existing navigation design. */}
-        {pathname !== "/" && <SiteHeader />}
+        <ScrollManager />
+        {/* The homepage has its own header and footer. */}
+        {!isHome && <SiteHeader />}
 
         <Routes>
           <Route path="/" element={<HomePage />} />
@@ -96,7 +109,20 @@ function App() {
             element={<OrderDetailPage />}
           />
 
+          {/* SECTION: INFORMATION PAGES */}
+          <Route path="/contact" element={<ContactPage />} />
+          <Route path="/services" element={<ServicesPage />} />
+          <Route path="/faq" element={<FaqPage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/ethics" element={<EthicsPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/cookies" element={<CookiePolicyPage />} />
+          <Route path="/unsubscribe" element={<UnsubscribePage />} />
+
+          {/* Anything else */}
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
+        {!isHome && <SiteFooter />}
       </CartProvider>
     </AuthProvider>
   );

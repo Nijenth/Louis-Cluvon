@@ -24,6 +24,7 @@ import {
 import { useAuth } from "../auth/AuthContext";
 import "./ShoppingBagPage.css";
 import "./CheckoutPage.css";
+import { countryName } from "../utils/country";
 
 // Reservation times are stored in UTC; show them in the customer's time.
 function formatTime(isoInstant: string): string {
@@ -229,7 +230,7 @@ export default function OrderDetailPage() {
                 {order.shippingRegion ? `, ${order.shippingRegion}` : ""}{" "}
                 {order.shippingPostalCode}
               </span>
-              <span>{order.shippingCountryCode}</span>
+              <span>{countryName(order.shippingCountryCode)}</span>
             </address>
           </section>
 

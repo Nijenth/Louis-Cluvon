@@ -68,3 +68,14 @@
       min-height: 110px;
     }
   }
+/* The campaign tiles link to the matching department. */
+a.lc-collections__item {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+a.lc-collections__item:hover p,
+a.lc-collections__item:focus-visible p {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}

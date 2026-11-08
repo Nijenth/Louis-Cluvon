@@ -81,3 +81,19 @@
       font-size: clamp(28px, 8vw, 70px);
     }
   }
+  /* SECTION 7: Footer links */
+  .lc-footer__column a {
+    color: #ffffff;
+    text-decoration: none;
+  }
+
+  .lc-footer__column a:hover,
+  .lc-footer__column a:focus-visible {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .lc-footer__column a:focus-visible {
+    outline: 1px solid #ffffff;
+    outline-offset: 4px;
+  }

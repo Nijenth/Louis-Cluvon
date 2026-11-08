@@ -19,6 +19,9 @@ export type Product = {
     // Product badges and availability.
     isNew: boolean;
     isAvailable: boolean;
+
+    // First gallery image, or null when the product has none yet.
+    image: { src: string; altText: string } | null;
   
     // Starting price from our PostgreSQL product variants.
     // Null means no starting price is available.

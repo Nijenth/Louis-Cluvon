@@ -10,7 +10,14 @@
   position: relative;
   isolation: isolate;
   width: 100%;
-  height: 800px;
+  /* Follow the photo's own shape (1672 × 941) so wide screens see the
+     whole picture instead of a zoomed-in crop. Very wide or short
+     windows are capped at the screen height; the crop then comes off
+     the pavement at the bottom, never the faces at the top. */
+  aspect-ratio: 1672 / 941;
+  min-height: 560px;
+  max-height: 100vh;
+  max-height: 100svh;
   overflow: hidden;
   background: #2a2a2a;
   color: #ffffff;
@@ -24,7 +31,7 @@
   height: 100%;
   display: block;
   object-fit: cover;
-  object-position: center 35%;
+  object-position: center top;
 }
 
 .lc-hero__gradient {
@@ -45,8 +52,10 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  background: rgba(17, 17, 17, 0.18);
-  backdrop-filter: blur(12px);
+  /* Light tint and blur: the photo shows through, and the white text
+     stays readable over the pale sky and buildings. */
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.32), rgba(0, 0, 0, 0.08));
+  backdrop-filter: blur(3px);
   color: #ffffff;
 }
 
@@ -166,7 +175,10 @@
 }
 
 @media (max-width: 720px) {
-  .lc-hero { height: 560px; }
+  /* On phones the photo is scaled down so far that the faces sit where
+     the header is; start the photo below the header instead. */
+  .lc-hero { aspect-ratio: auto; height: 560px; }
+  .lc-hero__photo { top: 72px; height: calc(100% - 72px); }
   .lc-nav { padding: 0 16px; }
   .lc-nav__contact,
   .lc-nav__desktop-icon,
@@ -180,4 +192,34 @@
 
 @media (prefers-reduced-motion: reduce) {
   .lc-hero * { scroll-behavior: auto; }
+}
+
+/* Header icons are links now */
+.lc-nav__contact { color: #ffffff; text-decoration: none; }
+.lc-nav__icon { position: relative; color: #ffffff; }
+.lc-nav__contact:focus-visible,
+.lc-nav__icon:focus-visible,
+.lc-nav__menu-button:focus-visible,
+.lc-hero__menu a:focus-visible {
+  outline: 1px solid #ffffff;
+  outline-offset: 4px;
+}
+.lc-nav__badge {
+  position: absolute;
+  top: 6px;
+  right: 4px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #111111;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+}
+.lc-hero__menu-divider {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.2);
 }
