@@ -23,6 +23,7 @@
  * so Stripe's retry processes the event again.
  */
 
+import { randomUUID } from "node:crypto";
 import type Stripe from "stripe";
 
 import { prisma } from "../db/prisma.js";
@@ -79,9 +80,13 @@ export async function handleStripeEvent(event: Stripe.Event): Promise<PaymentEve
 
   const outcome = await prisma.$transaction(async (tx) => {
     // Claim the event id. No row back means we have already seen it.
+    // The row id is random on purpose: with an id derived from the
+    // event, two copies arriving at once could collide on the primary
+    // key, which ON CONFLICT below doesn't cover, and fail with 500
+    // instead of answering "duplicate".
     const claimed = await tx.$queryRaw<Array<{ id: string }>>`
       INSERT INTO "PaymentEvent" ("id", "provider", "providerEventId", "eventType", "outcome", "createdAt")
-      VALUES (${`pe_${event.id}`}, 'stripe', ${event.id}, ${event.type}, 'processing', (NOW() AT TIME ZONE 'UTC'))
+      VALUES (${`pe_${randomUUID()}`}, 'stripe', ${event.id}, ${event.type}, 'processing', (NOW() AT TIME ZONE 'UTC'))
       ON CONFLICT ("provider", "providerEventId") DO NOTHING
       RETURNING "id"
     `;
