@@ -21,6 +21,8 @@ import express from "express";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
 
+import { apiErrorHandler, apiNotFound } from "./http/errorHandling.js";
+
 import { runtimeEnvironment } from "./runtimeEnvironment.js";
 
 import productsRouter from "./routes/products.js";
@@ -78,6 +80,12 @@ export function createApp() {
   app.use("/api/account", accountRouter);
   app.use("/api/orders", ordersRouter);
   app.use("/api/newsletter", newsletterRouter);
+
+  // SECTION 2.5: ERRORS
+  // Unknown /api addresses and unhandled errors get one consistent
+  // JSON shape: { "error": "..." }. Must be registered last.
+  app.use("/api", apiNotFound);
+  app.use(apiErrorHandler);
 
   return app;
 }

@@ -10,6 +10,8 @@
 
 // SECTION 1: MONEY TYPE
 // The backend stores USD $4,800 as 480000 cents.
+import { readJsonResponse } from "./http";
+
 export type CartMoney = {
   amount: number;
   currency: string;
@@ -46,6 +48,17 @@ export type CartResponse = {
 // PURPOSE:
 // Retrieve the current guest customer's saved cart.
 // ==========================================================
+
+// Adds one variant to the bag. Throws ApiError: 409 = not enough stock.
+export async function addCartItem(sku: string, quantity = 1): Promise<void> {
+  const response = await fetch("/api/cart/items", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ sku, quantity }),
+  });
+  await readJsonResponse<unknown>(response, "Unable to add this product to your bag.");
+}
 
 export async function getCart(): Promise<CartResponse> {
   const response = await fetch("/api/cart", {

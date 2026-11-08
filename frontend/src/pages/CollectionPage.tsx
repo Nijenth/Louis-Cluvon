@@ -11,7 +11,8 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 
 import ProductGrid from "../components/ProductGrid";
-import type { CatalogResponse, Product } from "../types/product";
+import { getProducts } from "../api/products";
+import type { Product } from "../types/product";
 import "./CollectionPage.css";
 import { usePageTitle } from "../utils/usePageTitle";
 
@@ -56,22 +57,11 @@ export default function CollectionPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    const query = new URLSearchParams({ limit: "24" });
-    if (department) query.set("department", department);
-    if (search) query.set("search", search);
-
     void (async () => {
       setState({ status: "loading" });
       try {
-        const response = await fetch(`/api/products?${query}`, { signal: controller.signal });
-        if (!response.ok) {
-          throw new Error(`API returned HTTP ${response.status}`);
-        }
-        const result = (await response.json()) as CatalogResponse;
-        if (!Array.isArray(result.data)) {
-          throw new Error("Invalid product data received");
-        }
-        setState({ status: "ready", products: result.data });
+        const products = await getProducts({ department, search }, controller.signal);
+        setState({ status: "ready", products });
       } catch {
         if (!controller.signal.aborted) {
           setState({ status: "error" });

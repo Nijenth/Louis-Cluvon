@@ -101,8 +101,9 @@ export async function handleStripeEvent(event: Stripe.Event): Promise<PaymentEve
 
     return result;
   },
-  // Waits for a "Pay" request that holds the order lock (bounded
-  // by its Stripe timeouts) instead of failing and relying on retry.
+  // Generous limits: waits for another transaction holding the order
+  // lock (a checkout or release) instead of failing and relying on
+  // Stripe's retry.
   { maxWait: 10_000, timeout: 20_000 });
 
   if (NEEDS_REVIEW.has(outcome)) {

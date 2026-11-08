@@ -10,64 +10,15 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import NotFoundPage from "./NotFoundPage";
 import "./ProductDetailPage.css";
-import ProductGallery, { type ProductImage, } from "../components/ProductGallery";
+import ProductGallery from "../components/ProductGallery";
+import { addCartItem } from "../api/cart";
+import { ApiError } from "../api/http";
+import { getProduct } from "../api/products";
+import type { ProductDetail, ProductVariant } from "../types/product";
 import { useCart } from "../cart/CartContext";
 import { usePageTitle } from "../utils/usePageTitle";
 
 
-
-// SECTION 2: Define one database product variant.
-type ProductVariant = {
-  sku: string;
-
-  // Products can have different option names.
-  // Example: Bags have SIZE, COLOUR, FINISH.
-  // Suits may only have SIZE and COLOUR.
-  options: Record<string, string>;
-
-  price: {
-    amount: number;
-    currency: string;
-  };
-
-  availability: string;
-
-};
-
-// SECTION 3: Define the complete product.
-type ProductDetail = {
-  name: string;
-  slug: string;
-  description?: string | null;
-  variants: ProductVariant[];
-  // Express always returns an array of image records.
-  // Products without images receive an empty array [].
-  images: ProductImage[];
-  options: ProductOptionGroup[];
-};
-
-// ==========================================================
-// SECTION: PRODUCT OPTION API TYPES
-//
-// PURPOSE:
-// Describe the option metadata received from Express.
-// ==========================================================
-
-// SECTION 1: One selectable value.
-// Example: Ivory, code IVO, hex #F2EDE4.
-type ProductOptionValue = {
-  code: string;
-  label: string;
-  hex: string | null;
-};
-
-// SECTION 2: One option group.
-// Example: COLOUR with Ivory, Noir, Dusk Rose, Tabac.
-type ProductOptionGroup = {
-  code: string;
-  label: string;
-  values: ProductOptionValue[];
-};
 
 // SECTION 4: Format price from currency minor units.
 function formatPrice(price: ProductVariant["price"]): string {
@@ -131,46 +82,7 @@ export default function ProductDetailPage() {
           throw new Error("Product slug is missing");
         }
 
-        // Fetch the selected product from Express.
-        const response = await fetch(
-          `/api/products/${encodeURIComponent(slug)}`,
-          { signal: controller.signal }
-        );
-
-        if (!response.ok) {
-          throw new Error(
-            response.status === 404
-              ? "Product not found"
-              : `API returned HTTP ${response.status}`
-          );
-        }
-
-        // Parse the API response.
-        const payload: unknown = await response.json();
-
-        // Accept either { data: product } or a direct object.
-        const item: unknown =
-          typeof payload === "object" &&
-            payload !== null &&
-            "data" in payload
-            ? payload.data
-            : payload;
-
-        // Check essential fields before accessing them.
-        if (
-          typeof item !== "object" ||
-          item === null ||
-          !("name" in item) ||
-          typeof item.name !== "string" ||
-          !("slug" in item) ||
-          typeof item.slug !== "string" ||
-          !("variants" in item) ||
-          !Array.isArray(item.variants)
-        ) {
-          throw new Error("Invalid product details received");
-        }
-
-        const details = item as ProductDetail;
+        const details = await getProduct(slug, controller.signal);
 
         // Save the product.
         setProduct(details);
@@ -182,7 +94,9 @@ export default function ProductDetailPage() {
         if (controller.signal.aborted) return;
 
         setError(
-          err instanceof Error ? err.message : "Unknown error"
+          err instanceof ApiError && err.status === 404
+            ? "Product not found"
+            : err instanceof Error ? err.message : "Unknown error"
         );
 
       } finally {
@@ -277,28 +191,15 @@ export default function ProductDetailPage() {
 
     try {
       // SECTION 1: SEND SELECTED SKU TO EXPRESS
-      const response = await fetch("/api/cart/items", {
-        method: "POST",
-
-        // Send the guest cart cookie through our Vite /api proxy.
-        credentials: "same-origin",
-
-        headers: {
-          "Content-Type": "application/json",
-        },
-
-        body: JSON.stringify({
-          sku: selectedVariant.sku,
-          quantity: 1,
-        }),
-      });
-
-      // SECTION 2: HANDLE BACKEND REJECTIONS
-      if (!response.ok) {
+      // A 409 means the chosen configuration doesn't have enough stock.
+      try {
+        await addCartItem(selectedVariant.sku, 1);
+      } catch (caught) {
         throw new Error(
-          response.status === 409
+          caught instanceof ApiError && caught.status === 409
             ? "This configuration has insufficient stock."
             : "Unable to add this product to your bag.",
+          { cause: caught },
         );
       }
 

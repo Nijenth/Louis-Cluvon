@@ -43,9 +43,13 @@ const app = createApp();
 class FakeGateway implements PaymentGateway {
   created: CheckoutSessionRequest[] = [];
   sessions = new Map<string, CheckoutSessionInfo>();
+  // Runs while "Stripe" is handling the request, to test what the
+  // store does in the meantime.
+  duringCreate?: () => Promise<void>;
 
   async createCheckoutSession(req: CheckoutSessionRequest): Promise<CheckoutSessionInfo> {
     this.created.push(req);
+    await this.duringCreate?.();
     const id = `cs_test_${this.created.length}_${randomUUID().slice(0, 8)}`;
     const session: CheckoutSessionInfo = {
       id,
@@ -195,6 +199,50 @@ describe("POST /api/orders/:orderNumber/payment", () => {
 
     expect(second.body.url).toBe(first.body.url);
     expect(gateway.created).toHaveLength(1);
+  });
+
+  test("holds no database lock while Stripe is called", async () => {
+    const { customer, order } = await pendingOrder();
+    let lockedByPayment: boolean | undefined;
+    gateway.duringCreate = async () => {
+      // NOWAIT fails at once if another transaction holds the row.
+      lockedByPayment = await prisma
+        .$transaction((tx) => tx.$queryRaw`SELECT 1 FROM "Order" WHERE "id" = ${order.id} FOR UPDATE NOWAIT`)
+        .then(() => false, () => true);
+    };
+
+    const response = await startPayment(customer, order.orderNumber);
+
+    expect(response.status).toBe(200);
+    expect(lockedByPayment).toBe(false);
+  });
+
+  test("concurrent Pay clicks end on one saved session and the same page", async () => {
+    const { customer, order } = await pendingOrder();
+
+    const responses = await Promise.all([
+      startPayment(customer, order.orderNumber),
+      startPayment(customer, order.orderNumber),
+      startPayment(customer, order.orderNumber),
+    ]);
+
+    expect(responses.map((r) => r.status)).toEqual([200, 200, 200]);
+    const stored = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+    const savedUrl = gateway.sessions.get(stored.stripeCheckoutSessionId!)!.url;
+    expect(responses.map((r) => r.body.url)).toEqual([savedUrl, savedUrl, savedUrl]);
+  });
+
+  test("an order cancelled while Stripe is busy is not paid", async () => {
+    const { customer, order } = await pendingOrder();
+    gateway.duringCreate = async () => {
+      await prisma.order.update({ where: { id: order.id }, data: { status: "CANCELLED" } });
+    };
+
+    const response = await startPayment(customer, order.orderNumber);
+
+    expect(response.status).toBe(409);
+    const stored = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+    expect(stored.stripeCheckoutSessionId).toBeNull();
   });
 
   test("creates a new session after the previous one expired", async () => {
