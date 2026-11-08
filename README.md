@@ -1,6 +1,78 @@
 # Louis Cluvon
 
-A full-stack luxury fashion storefront: React + Vite frontend, Express + Prisma + PostgreSQL backend.
+[![CI](https://github.com/Nijenth/Louis-Cluvon/actions/workflows/ci.yml/badge.svg)](https://github.com/Nijenth/Louis-Cluvon/actions/workflows/ci.yml)
+
+A full-stack luxury fashion storefront: catalogue, bag, customer accounts, address book, stock reservation, Stripe payments and order history. React and TypeScript on the front, Express, Prisma and PostgreSQL behind it, and tested end to end.
+
+Louis Cluvon is a fictional fashion house built as a portfolio project. Payments run in **Stripe test mode**, so no real money moves, and the campaign photography was created with AI.
+
+![Louis Cluvon homepage](docs/screenshots/home.webp)
+
+| Collection | Product |
+|---|---|
+| ![Collection with department tabs and search](docs/screenshots/collection.webp) | ![Product page with size, colour and hardware options](docs/screenshots/product.webp) |
+| **Checkout** | **Order confirmed by Stripe webhook** |
+| ![Checkout with saved address and order review](docs/screenshots/checkout.webp) | ![Paid order with delivery address and totals](docs/screenshots/order-confirmed.webp) |
+
+<p>
+  <img src="docs/screenshots/phone-home.webp" alt="Homepage on a phone" width="260">
+  <img src="docs/screenshots/phone-product.webp" alt="Product page on a phone" width="260">
+</p>
+
+## Features
+
+- **Catalogue** with department filters, search and per-variant pricing (size, colour, hardware).
+- **Shopping bag** for guests and customers; a guest bag is merged into the account on sign-in.
+- **Accounts:** registration, sign-in with Argon2id-hashed passwords and HTTP-only session cookies, profile and address book.
+- **Checkout** that reserves stock for a limited time, then hands off to **Stripe Checkout**.
+- **Payment confirmation by verified Stripe webhooks**, idempotent and safe against duplicate or out-of-order events.
+- **Automatic release** of unpaid reservations, checking Stripe first so a paid order is never cancelled.
+- **Order history**, newsletter sign-up and opt-out, information pages and a 404 page.
+- Responsive layout for phones and desktops, usable with a keyboard.
+
+## How it works
+
+```mermaid
+flowchart LR
+  B[Browser<br/>React + Vite] -->|/api JSON| A[Express API]
+  A -->|Prisma| D[(PostgreSQL)]
+  A -->|Create Checkout Session| S[Stripe]
+  S -->|Signed webhook| A
+  J[Release job<br/>every minute] --> D
+  J -->|Check session| S
+```
+
+The browser never decides prices, stock or totals; the API recalculates everything from the database.
+
+## Engineering highlights
+
+- **No overselling under concurrency.** Stock is reserved inside a transaction with row locks taken in one global order (user, order, inventory by variant), so two customers can't buy the last unit and transactions can't deadlock. A database `CHECK` constraint backs this up.
+- **Idempotent checkout and payments.** Retried checkout requests reuse an idempotency key; each Stripe event is recorded once, and a payment is only confirmed if the session, amount and currency all match the order.
+- **Defensive by default.** Origin checks on sign-in, bag, account, checkout and payment requests, rate limits on sign-up, sign-in, checkout, payment and newsletter endpoints, security headers via Helmet, and no internal IDs in API responses.
+- **Disposable test databases.** Integration and browser tests start their own PostgreSQL container, verify a marker before writing, and never touch the development database ([ADR-0001](docs/adr/0001-disposable-test-databases.md)).
+- **Recorded decisions.** Architecture choices live in [`docs/adr/`](docs/adr/), including the payment design ([ADR-0002](docs/adr/0002-stripe-checkout-payments.md)).
+
+## Tech stack
+
+| Area | Tools |
+|---|---|
+| Frontend | React 19, React Router, TypeScript, Vite |
+| Backend | Node.js, Express 5, TypeScript, Prisma 7 |
+| Database | PostgreSQL 18 |
+| Payments | Stripe Checkout and webhooks (test mode) |
+| Testing | Vitest (unit and integration), Testcontainers, Playwright |
+| CI | GitHub Actions: lint, type-check, build, unit, integration, migration drift and browser tests on every pull request; Dependabot |
+
+## Tests
+
+| Suite | Count | What it covers |
+|---|---|---|
+| Unit | 166 | Configuration and safety checks |
+| Integration | 84 | Checkout, concurrency, reservations, Stripe webhooks, ownership, rate limits, catalogue and newsletter APIs against real PostgreSQL |
+| Browser (Playwright) | 14 | Browsing, bag, accounts, address book, checkout, order history, navigation, newsletter, 404 |
+
+## Development
+
 
 ```
 frontend/   React 19, React Router, Vite
@@ -8,13 +80,13 @@ backend/    Express 5, Prisma 7 (pg adapter), PostgreSQL 18
 docs/       Architecture notes and decision records (ADRs)
 ```
 
-## Requirements
+### Requirements
 
 - Node.js 22 or newer (CI uses Node 24)
 - PostgreSQL 18 for local development
 - Docker Desktop (WSL 2 backend), only for `npm run test:integration`
 
-## First-time setup
+### First-time setup
 
 ```bash
 # Backend
@@ -31,14 +103,14 @@ cd ../frontend
 npm ci
 ```
 
-## Running locally
+### Running locally
 
 ```bash
 cd backend  && npm run dev   # API on http://localhost:3001
 cd frontend && npm run dev   # storefront on http://localhost:5173 (proxies /api)
 ```
 
-## Checks
+### Checks
 
 | Command | Where | What it does | Needs |
 |---|---|---|---|
@@ -51,7 +123,7 @@ cd frontend && npm run dev   # storefront on http://localhost:5173 (proxies /api
 
 Integration tests never touch `louis_cluvon_dev`. They refuse to start if `DATABASE_URL` is set in your shell, start a fresh `postgres:18-alpine` container, create a random database with a marker, apply the migrations, verify the marker before writing, and delete the container afterwards. See [ADR-0001](docs/adr/0001-disposable-test-databases.md).
 
-### Browser tests (Playwright)
+#### Browser tests (Playwright)
 
 ```bash
 cd e2e
@@ -63,7 +135,7 @@ npm run report                    # open the last HTML report
 
 `npm test` starts a disposable database with the catalog, then Playwright starts its own API on port 3101 and storefront on port 5174, so your dev servers on 3001/5173 can keep running. It refuses to run if started any other way. Run `npm ci` in `backend` and `frontend` first.
 
-### Payments (Stripe test mode)
+#### Payments (Stripe test mode)
 
 Payments are optional. Without Stripe settings, orders are reserved but "Pay Now" explains that online payment isn't available. To try real test payments locally:
 
@@ -82,7 +154,7 @@ Payments are optional. Without Stripe settings, orders are reserved but "Pay Now
 
 Only test keys are accepted; the API refuses to start with a live key. How payments are confirmed is described in [ADR-0002](docs/adr/0002-stripe-checkout-payments.md).
 
-### Production jobs
+#### Production jobs
 
 Unpaid orders hold stock until their reservation expires. In development the API releases them every minute. In production, run this from a scheduler (for example the hosting platform's cron) **every minute**:
 
@@ -93,11 +165,11 @@ npm run job:release-reservations   # scheduled
 
 It prints how many orders it cancelled, kept for a pending payment, or failed, and exits with code 1 if any failed, so the scheduler can alert. Several copies can run at once safely.
 
-### CI
+#### CI
 
 GitHub Actions runs all of the above on every push to `main` and on pull requests, and also checks that `schema.prisma` matches the committed migrations.
 
-## Database commands (backend)
+### Database commands (backend)
 
 | Command | Use |
 |---|---|
@@ -109,6 +181,6 @@ GitHub Actions runs all of the above on every push to `main` and on pull request
 
 These commands use `DATABASE_URL` from `backend/.env`, so they target your development database.
 
-## Engineering rules
+### Engineering rules
 
 See [`AGENTS.md`](AGENTS.md) for architecture, security, database, and approval rules, and [`docs/adr/`](docs/adr/) for recorded decisions.

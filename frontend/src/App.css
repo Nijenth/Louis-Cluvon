@@ -25,3 +25,8 @@
 .product-card {
   padding: 24px 0;
 }
+/* SECTION 4: Quiet "back" link, matching the bag and checkout pages */
+.lc-back-link {
+  color: #555555;
+  font-size: 13px;
+}
