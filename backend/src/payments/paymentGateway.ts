@@ -61,9 +61,9 @@ function toSessionInfo(session: Stripe.Checkout.Session): CheckoutSessionInfo {
 }
 
 export function createStripeGateway(config: StripeConfig): PaymentGateway {
-  // Stripe calls run while the order row is locked (see
-  // startCheckoutPayment), so bound them: worst case about
-  // 2 × 8 seconds, inside the 20-second transaction timeout.
+  // Bound every Stripe call (worst case about 2 × 8 seconds) so a
+  // slow Stripe can't hold a customer's request open for long. No
+  // database lock is held during these calls.
   const stripe = new Stripe(config.secretKey, {
     timeout: 8_000,
     maxNetworkRetries: 1,

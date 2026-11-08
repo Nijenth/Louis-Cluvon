@@ -25,6 +25,7 @@ import { Router } from "express";
 import { prisma } from "../db/prisma.js";
 
 import { resolveCustomerId } from "../auth/customerSession.js";
+import { requireStorefrontOrigin } from "../http/requireStorefrontOrigin.js";
 
 // ============================================================
 // SECTION 2: CREATE ACCOUNT ROUTER
@@ -168,26 +169,10 @@ function isOptionalText(
 // - Obtain userId from the verified session.
 // ============================================================
 
-router.post("/addresses", async (req, res) => {
+router.post("/addresses", requireStorefrontOrigin, async (req, res) => {
     res.set("Cache-Control", "no-store");
 
     try {
-        // --------------------------------------------------------
-        // SECTION 5.1: CHECK REQUEST ORIGIN
-        //
-        // Prevent other websites from submitting address changes
-        // using the customer's browser session.
-        // --------------------------------------------------------
-
-        const allowedOrigin = runtimeEnvironment.storefrontOrigin;
-
-        if (req.get("origin") !== allowedOrigin) {
-            res.status(403).json({
-                error: "Origin not allowed.",
-            });
-            return;
-        }
-
         // --------------------------------------------------------
         // SECTION 5.2: REQUIRE JSON
         // --------------------------------------------------------
@@ -389,24 +374,11 @@ router.post("/addresses", async (req, res) => {
  * ============================================================
  */
 
-router.patch("/addresses/:id", async (req, res) => {
+router.patch("/addresses/:id", requireStorefrontOrigin, async (req, res) => {
     // SECTION 6.1: PREVENT CACHING PRIVATE DATA
     res.set("Cache-Control", "no-store");
 
     try {
-        // ========================================================
-        // SECTION 6.2: CHECK REQUEST ORIGIN
-        // ========================================================
-
-        const allowedOrigin = runtimeEnvironment.storefrontOrigin;
-
-        if (req.get("origin") !== allowedOrigin) {
-            res.status(403).json({
-                error: "Origin not allowed.",
-            });
-            return;
-        }
-
         // ========================================================
         // SECTION 6.3: REQUIRE JSON
         // ========================================================
@@ -708,7 +680,7 @@ router.patch("/addresses/:id", async (req, res) => {
  * ============================================================
  */
 
-router.delete("/addresses/:id", async (req, res) => {
+router.delete("/addresses/:id", requireStorefrontOrigin, async (req, res) => {
 
     // ==========================================================
     // SECTION 7.1: PREVENT CACHING
@@ -717,22 +689,6 @@ router.delete("/addresses/:id", async (req, res) => {
     res.set("Cache-Control", "no-store");
 
     try {
-
-        // ========================================================
-        // SECTION 7.2: VERIFY REQUEST ORIGIN
-        //
-        // Prevent another website from causing a customer's
-        // browser to delete their saved address.
-        // ========================================================
-
-        const allowedOrigin = runtimeEnvironment.storefrontOrigin;
-
-        if (req.get("origin") !== allowedOrigin) {
-            res.status(403).json({
-                error: "Origin not allowed.",
-            });
-            return;
-        }
 
         // ========================================================
         // SECTION 7.3: AUTHENTICATE CUSTOMER
@@ -841,24 +797,11 @@ router.delete("/addresses/:id", async (req, res) => {
  * ============================================================
  */
 
-router.patch("/profile", async (req, res) => {
+router.patch("/profile", requireStorefrontOrigin, async (req, res) => {
     // SECTION 8.1: PREVENT CACHING PERSONAL DATA
     res.set("Cache-Control", "no-store");
 
     try {
-        // ========================================================
-        // SECTION 8.2: VERIFY REQUEST ORIGIN
-        // ========================================================
-
-        const allowedOrigin = runtimeEnvironment.storefrontOrigin;
-
-        if (req.get("origin") !== allowedOrigin) {
-            res.status(403).json({
-                error: "Origin not allowed.",
-            });
-            return;
-        }
-
         // ========================================================
         // SECTION 8.3: REQUIRE JSON
         // ========================================================

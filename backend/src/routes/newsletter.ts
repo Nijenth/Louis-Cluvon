@@ -20,7 +20,7 @@ import { Router, type Request, type Response } from "express";
 import { prisma } from "../db/prisma.js";
 import { Prisma } from "../generated/prisma/client.js";
 import { newsletterLimiter } from "../http/rateLimits.js";
-import { runtimeEnvironment } from "../runtimeEnvironment.js";
+import { requireStorefrontOrigin } from "../http/requireStorefrontOrigin.js";
 
 const router = Router();
 
@@ -38,13 +38,8 @@ export function normaliseNewsletterEmail(value: unknown): string | null {
   return email;
 }
 
-// Shared checks: storefront origin and a valid address.
+// Reads and validates the email address from the request body.
 function readEmail(req: Request, res: Response): string | null {
-  if (req.get("origin") !== runtimeEnvironment.storefrontOrigin) {
-    res.status(403).json({ error: "Origin not allowed" });
-    return null;
-  }
-
   const body: unknown = req.body;
   const email = normaliseNewsletterEmail(
     typeof body === "object" && body !== null && "email" in body ? body.email : undefined,
@@ -56,7 +51,7 @@ function readEmail(req: Request, res: Response): string | null {
   return email;
 }
 
-router.post("/subscribe", newsletterLimiter, async (req, res) => {
+router.post("/subscribe", newsletterLimiter, requireStorefrontOrigin, async (req, res) => {
   const email = readEmail(req, res);
   if (!email) {
     return;
@@ -82,7 +77,7 @@ router.post("/subscribe", newsletterLimiter, async (req, res) => {
   res.status(200).json({ status: "subscribed" });
 });
 
-router.post("/unsubscribe", newsletterLimiter, async (req, res) => {
+router.post("/unsubscribe", newsletterLimiter, requireStorefrontOrigin, async (req, res) => {
   const email = readEmail(req, res);
   if (!email) {
     return;

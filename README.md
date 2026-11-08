@@ -68,7 +68,7 @@ The browser never decides prices, stock or totals; the API recalculates everythi
 | Suite | Count | What it covers |
 |---|---|---|
 | Unit | 175 | Configuration and safety checks |
-| Integration | 86 | Checkout, concurrency, reservations, Stripe webhooks, ownership, sign-in, rate limits, catalogue and newsletter APIs against real PostgreSQL |
+| Integration | 107 | Checkout, concurrency, reservations, Stripe webhooks, ownership, sign-in, rate limits, catalogue and newsletter APIs against real PostgreSQL |
 | Browser (Playwright) | 15 | Browsing, bag, accounts, address book, checkout, order history, navigation, page titles, newsletter, 404 |
 
 ## Development

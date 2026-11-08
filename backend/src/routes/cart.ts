@@ -54,6 +54,7 @@ import {
 // ============================================================
 
 import { withCustomerCartLock } from "../cart/withCustomerCartLock.js";
+import { requireStorefrontOrigin } from "../http/requireStorefrontOrigin.js";
 
 // SECTION 2: CREATE ROUTER
 const router = Router();
@@ -210,19 +211,7 @@ router.get("/", async (req, res) => {
 // 4. Find or create a guest shopping cart.
 // 5. Save the selected variant and quantity.
 // ============================================================
-router.post("/items", async (req, res) => {
-  // SECTION 4.1: CHECK REQUEST ORIGIN
-  //
-  // Reject unexpected browser origins to help protect
-  // cookie-authenticated cart requests from CSRF.
-  //
-  // In production, configure STOREFRONT_ORIGIN to the
-  // real storefront origin (including https://).
-  const allowedOrigin = runtimeEnvironment.storefrontOrigin;
-  if (req.get("origin") !== allowedOrigin) {
-    res.status(403).json({ error: "Origin not allowed" });
-    return;
-  }
+router.post("/items", requireStorefrontOrigin, async (req, res) => {
   // SECTION 4.2: VALIDATE REQUEST BODY
   if (!req.is("application/json")) {
     res.status(415).json({ error: "JSON request required" });
@@ -673,14 +662,7 @@ router.post("/items", async (req, res) => {
 // - Check current inventory.
 // - Replace the cart item's quantity.
 // ============================================================
-router.patch("/items/:itemId", async (req, res) => {
-  // SECTION 5.1: ORIGIN PROTECTION
-  // Match the origin policy used by our POST endpoint.
-  const allowedOrigin = runtimeEnvironment.storefrontOrigin;
-  if (req.get("origin") !== allowedOrigin) {
-    res.status(403).json({ error: "Origin not allowed" });
-    return;
-  }
+router.patch("/items/:itemId", requireStorefrontOrigin, async (req, res) => {
   // SECTION 5.2: VALIDATE REQUEST FORMAT
   if (!req.is("application/json")) {
     res.status(415).json({ error: "JSON request required" });
@@ -1081,14 +1063,7 @@ router.patch("/items/:itemId", async (req, res) => {
 // PURPOSE:
 // Remove an item only when it belongs to the guest's cart.
 // ============================================================
-router.delete("/items/:itemId", async (req, res) => {
-  // SECTION 6.1: CHECK REQUEST ORIGIN
-  // Use the same policy as POST and PATCH.
-  const allowedOrigin = runtimeEnvironment.storefrontOrigin;
-  if (req.get("origin") !== allowedOrigin) {
-    res.status(403).json({ error: "Origin not allowed" });
-    return;
-  }
+router.delete("/items/:itemId", requireStorefrontOrigin, async (req, res) => {
   // SECTION 6.2: VALIDATE THE ITEM ID
   const itemId = req.params.itemId;
   if (typeof itemId !== "string" || !itemId) {
@@ -1348,29 +1323,13 @@ router.delete("/items/:itemId", async (req, res) => {
 // - Preserve guest items when merging fails.
 // ============================================================
 
-router.post("/merge", async (req, res) => {
+router.post("/merge", requireStorefrontOrigin, async (req, res) => {
 
   // ==========================================================
   // SECTION 7.1: PREVENT RESPONSE CACHING
   // ==========================================================
 
   res.set("Cache-Control", "no-store");
-
-  // ==========================================================
-  // SECTION 7.2: CHECK REQUEST ORIGIN
-  //
-  // This operation modifies database records.
-  // Only requests from our configured storefront are allowed.
-  // ==========================================================
-
-  const allowedOrigin = runtimeEnvironment.storefrontOrigin;
-
-  if (req.get("origin") !== allowedOrigin) {
-    res.status(403).json({
-      error: "Origin not allowed",
-    });
-    return;
-  }
 
   try {
 

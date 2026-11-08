@@ -6,6 +6,8 @@
 // only send the customer's choices and display what Express returns.
 // ============================================================
 
+import { readJsonResponse } from "./http";
+
 export type OrderStatus =
   | "PENDING_PAYMENT"
   | "CONFIRMED"
@@ -60,37 +62,11 @@ export type PlacedOrder = {
   reservationExpiresAt: string | null;
 };
 
-// Keeps the HTTP status so pages can react to 401, 404 and 409.
-export class OrderApiError extends Error {
-  readonly status: number;
-
-  constructor(status: number, message: string) {
-    super(message);
-    this.name = "OrderApiError";
-    this.status = status;
-  }
-}
+// Kept for existing pages: the same as ApiError (see http.ts).
+export { ApiError as OrderApiError } from "./http";
 
 async function readOrderResponse<T>(response: Response): Promise<T> {
-  let data: unknown = null;
-  try {
-    data = await response.json();
-  } catch {
-    // Non-JSON error pages fall through to the generic message.
-  }
-
-  if (!response.ok) {
-    const message =
-      typeof data === "object" &&
-      data !== null &&
-      "error" in data &&
-      typeof data.error === "string"
-        ? data.error
-        : "Order request failed.";
-    throw new OrderApiError(response.status, message);
-  }
-
-  return data as T;
+  return readJsonResponse<T>(response, "Order request failed.");
 }
 
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {

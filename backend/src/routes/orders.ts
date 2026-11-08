@@ -51,6 +51,7 @@ import {
 import { checkoutLimiter, paymentLimiter } from "../http/rateLimits.js";
 import { getPaymentGateway } from "../payments/paymentGateway.js";
 import { startCheckoutPayment } from "../payments/startCheckoutPayment.js";
+import { requireStorefrontOrigin } from "../http/requireStorefrontOrigin.js";
 
 // ============================================================
 // SECTION 2: CREATE EXPRESS ROUTER
@@ -238,16 +239,10 @@ router.get("/:orderNumber", async (req, res) => {
 // redirects there. Amounts come from the stored order.
 // ============================================================
 
-router.post("/:orderNumber/payment", paymentLimiter, async (req, res) => {
+router.post("/:orderNumber/payment", paymentLimiter, requireStorefrontOrigin, async (req, res) => {
     res.set("Cache-Control", "no-store");
 
     // Same browser-mutation policy as checkout.
-    if (req.get("origin") !== runtimeEnvironment.storefrontOrigin) {
-        return res.status(403).json({
-            error: "Origin not allowed",
-        });
-    }
-
     try {
         const customerId = await resolveCustomerId(req);
 
@@ -314,29 +309,12 @@ router.post("/:orderNumber/payment", paymentLimiter, async (req, res) => {
 // so production returns 501 after validation.
 // ============================================================
 
-router.post("/checkout", checkoutLimiter, async (req, res) => {
+router.post("/checkout", checkoutLimiter, requireStorefrontOrigin, async (req, res) => {
     // ----------------------------------------------------------
     // SECTION 1: DISABLE RESPONSE CACHING
     // ----------------------------------------------------------
 
     res.set("Cache-Control", "no-store");
-
-    // ----------------------------------------------------------
-    // SECTION 2: VERIFY REQUEST ORIGIN
-    //
-    // SECURITY:
-    // Reject requests from unexpected browser origins.
-    // This helps protect cookie-authenticated POST requests
-    // against cross-site request forgery (CSRF).
-    // ----------------------------------------------------------
-
-    const allowedOrigin = runtimeEnvironment.storefrontOrigin;
-
-    if (req.get("origin") !== allowedOrigin) {
-        return res.status(403).json({
-            error: "Origin not allowed",
-        });
-    }
 
     try {
         // --------------------------------------------------------

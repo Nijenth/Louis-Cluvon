@@ -34,6 +34,7 @@ import { createHash, randomBytes } from "node:crypto";
 
 // Reuse our existing PostgreSQL connection.
 import { prisma } from "../db/prisma.js";
+import { requireStorefrontOrigin } from "../http/requireStorefrontOrigin.js";
 
 // ============================================================
 // SECTION 2: CREATE AUTHENTICATION ROUTER
@@ -76,7 +77,7 @@ function getUnknownEmailHash(): Promise<string> {
 // }
 // ============================================================
 
-router.post("/register", registerLimiter, async (req, res) => {
+router.post("/register", registerLimiter, requireStorefrontOrigin, async (req, res) => {
     try {
         // --------------------------------------------------------
         // SECTION 4.1: VALIDATE THE REQUEST BODY
@@ -255,24 +256,8 @@ router.post("/register", registerLimiter, async (req, res) => {
 // ============================================================
 
 // SECTION 6.2: LOGIN ENDPOINT
-router.post("/login", loginLimiter, async (req, res) => {
+router.post("/login", loginLimiter, requireStorefrontOrigin, async (req, res) => {
     try {
-        // --------------------------------------------------------
-        // SECTION 6.3: CHECK REQUEST ORIGIN
-        //
-        // Prevent another website from silently logging a
-        // visitor into an account they did not choose.
-        // --------------------------------------------------------
-
-        const allowedOrigin = runtimeEnvironment.storefrontOrigin;
-
-        if (req.get("origin") !== allowedOrigin) {
-            res.status(403).json({
-                error: "Origin not allowed.",
-            });
-            return;
-        }
-
         // --------------------------------------------------------
         // SECTION 6.4: VALIDATE REQUEST FORMAT
         // --------------------------------------------------------
@@ -581,27 +566,11 @@ router.get("/me", async (req, res) => {
 // 4. Clear the authentication cookie.
 // ============================================================
 
-router.post("/logout", async (req, res) => {
+router.post("/logout", requireStorefrontOrigin, async (req, res) => {
     // SECTION 8.1: PREVENT CACHING
     res.set("Cache-Control", "no-store");
 
     try {
-        // ========================================================
-        // SECTION 8.2: CHECK REQUEST ORIGIN
-        //
-        // Logout changes authentication state, so unexpected
-        // cross-origin requests must be rejected.
-        // ========================================================
-
-        const allowedOrigin = runtimeEnvironment.storefrontOrigin;
-
-        if (req.get("origin") !== allowedOrigin) {
-            res.status(403).json({
-                error: "Origin not allowed.",
-            });
-            return;
-        }
-
         // ========================================================
         // SECTION 8.3: READ THE SESSION COOKIE
         // ========================================================
