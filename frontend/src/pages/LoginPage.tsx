@@ -31,12 +31,14 @@ import { useAuth } from "../auth/AuthContext";
 
 // SECTION: GUEST SHOPPING BAG MERGE
 import { mergeGuestCart } from "../api/cart";
+import { usePageTitle } from "../utils/usePageTitle";
 
 // ============================================================
 // SECTION 2: CUSTOMER LOGIN COMPONENT
 // ============================================================
 
 export default function LoginPage() {
+  usePageTitle("Sign In");
 
     // SECTION 2.1: FORM STATE
     const [email, setEmail] = useState("");

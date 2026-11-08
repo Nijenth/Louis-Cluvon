@@ -22,7 +22,7 @@
 
 import { runtimeEnvironment } from "../runtimeEnvironment.js";
 import { Router } from "express";
-import { rateLimit } from "express-rate-limit";
+import { loginLimiter, registerLimiter } from "../http/rateLimits.js";
 import * as argon2 from "argon2";
 // ============================================================
 // SECTION: AUTHENTICATION TOKEN SECURITY
@@ -42,25 +42,25 @@ import { prisma } from "../db/prisma.js";
 const router = Router();
 
 // ============================================================
-// SECTION 3: REGISTRATION RATE LIMIT
+// SECTION 3: RATE LIMITS AND TIMING
 //
-// PURPOSE:
-// Restrict repeated registration requests from one IP.
+// The register and login limiters live in http/rateLimits.ts
+// with the others.
 //
-// This is an initial development safeguard.
-// Production deployments require appropriate proxy settings
-// and potentially a shared rate-limit store.
+// Login must take about as long for an unknown email as for a
+// wrong password, or response times reveal who has an account.
+// For unknown emails we verify against this throwaway hash,
+// made once with the same Argon2id settings as real ones.
 // ============================================================
 
-const registerLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit: 5,
-    standardHeaders: "draft-8",
-    legacyHeaders: false,
-    message: {
-        error: "Too many registration attempts. Please try later.",
-    },
-});
+let unknownEmailHash: Promise<string> | undefined;
+
+function getUnknownEmailHash(): Promise<string> {
+    unknownEmailHash ??= argon2.hash(randomBytes(32).toString("hex"), {
+        type: argon2.argon2id,
+    });
+    return unknownEmailHash;
+}
 
 // ============================================================
 // SECTION 4: REGISTER CUSTOMER
@@ -254,18 +254,6 @@ router.post("/register", registerLimiter, async (req, res) => {
 // 5. Return an HttpOnly authentication cookie.
 // ============================================================
 
-// SECTION 6.1: LOGIN RATE LIMIT
-// Restrict repeated login attempts from the same IP.
-const loginLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit: 10,
-    standardHeaders: "draft-8",
-    legacyHeaders: false,
-    message: {
-        error: "Too many login attempts. Please try again later.",
-    },
-});
-
 // SECTION 6.2: LOGIN ENDPOINT
 router.post("/login", loginLimiter, async (req, res) => {
     try {
@@ -366,6 +354,8 @@ router.post("/login", loginLimiter, async (req, res) => {
         // --------------------------------------------------------
 
         if (!customer) {
+            // Spend the same Argon2 time as a real check (SECTION 3).
+            await argon2.verify(await getUnknownEmailHash(), password);
             res.status(401).json({
                 error: "Invalid email or password.",
             });

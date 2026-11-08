@@ -42,12 +42,14 @@ import "./AddressBookPage.css";
 // SECTION: CUSTOMER ADDRESS CREATION FORM
 import AddressForm from "../components/AddressForm";
 import { countryName } from "../utils/country";
+import { usePageTitle } from "../utils/usePageTitle";
 
 // ============================================================
 // SECTION 2: ADDRESS BOOK COMPONENT
 // ============================================================
 
 export default function AddressBookPage() {
+  usePageTitle("Address Book");
     // SECTION 2.1: READ AUTHENTICATED CUSTOMER
     const { user, isLoading: isLoadingAuth } = useAuth();
 

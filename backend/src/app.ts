@@ -21,6 +21,8 @@ import express from "express";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
 
+import { runtimeEnvironment } from "./runtimeEnvironment.js";
+
 import productsRouter from "./routes/products.js";
 import cartRouter from "./routes/cart.js";
 import authRouter from "./routes/auth.js";
@@ -35,6 +37,14 @@ import newsletterRouter from "./routes/newsletter.js";
 
 export function createApp() {
   const app = express();
+
+  // SECTION 1.9: CLIENT IP BEHIND A PROXY
+  // Rate limits key on req.ip. Behind a hosting platform's proxy that
+  // is the proxy's address unless Express trusts X-Forwarded-For for
+  // exactly that many hops (TRUST_PROXY; 0 = connect directly).
+  if (runtimeEnvironment.trustProxy > 0) {
+    app.set("trust proxy", runtimeEnvironment.trustProxy);
+  }
 
   // SECTION 2.0: SECURITY HEADERS
   // nosniff, frame protection, a strict CSP for API responses, HSTS,

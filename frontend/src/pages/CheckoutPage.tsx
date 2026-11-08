@@ -27,6 +27,7 @@ import { useCart } from "../cart/CartContext";
 import "./ShoppingBagPage.css";
 import "./CheckoutPage.css";
 import { countryName } from "../utils/country";
+import { usePageTitle } from "../utils/usePageTitle";
 
 type LoadedCheckout = {
   items: CartItem[];
@@ -34,6 +35,7 @@ type LoadedCheckout = {
 };
 
 export default function CheckoutPage() {
+  usePageTitle("Checkout");
   const { user, isLoading: isLoadingAuth } = useAuth();
   const { refreshCart } = useCart();
   const navigate = useNavigate();

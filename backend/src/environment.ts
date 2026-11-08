@@ -31,9 +31,21 @@ export function validateEnvironment(env: NodeJS.ProcessEnv) {
     throw new Error("STOREFRONT_ORIGIN must be an exact HTTP or HTTPS origin.");
   }
 
+  // Behind a proxy or load balancer the client IP is in
+  // X-Forwarded-For. TRUST_PROXY = how many proxies sit in front of
+  // the API (usually 1 on a hosting platform); unset or 0 = none.
+  // Without it, every visitor shares the proxy's IP and one
+  // person's failed logins rate-limit everyone.
+  const trustProxyValue = env.TRUST_PROXY ?? "0";
+  const trustProxy = Number(trustProxyValue);
+  if (!/^\d+$/.test(trustProxyValue) || trustProxy > 10) {
+    throw new Error("TRUST_PROXY must be a whole number of proxies from 0 to 10.");
+  }
+
   return {
     port,
     storefrontOrigin,
+    trustProxy,
     secureCookies: mode === "production",
     developmentFeaturesEnabled: mode === "development",
   };

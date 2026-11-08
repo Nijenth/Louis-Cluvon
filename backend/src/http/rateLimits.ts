@@ -2,15 +2,36 @@
  * FILE: src/http/rateLimits.ts
  * PURPOSE: Per-IP limits for the expensive customer actions.
  *
- * Checkout reserves stock and payment creates Stripe sessions, so
- * both are limited to stop a script from tying up inventory or
- * spamming the payment provider. Limits are generous for real
- * customers. Counters live in memory, per server process.
+ * Sign-up and sign-in are limited against password guessing and
+ * account spam. Checkout reserves stock and payment creates Stripe
+ * sessions, so both are limited to stop a script from tying up
+ * inventory or spamming the payment provider. Limits are generous
+ * for real customers.
+ *
+ * Counters live in memory, per server process: running several API
+ * servers needs a shared store. Behind a proxy or load balancer,
+ * set TRUST_PROXY so the limits see each visitor's real IP.
  */
 
 import rateLimit from "express-rate-limit";
 
 const FIFTEEN_MINUTES = 15 * 60 * 1000;
+
+export const registerLimiter = rateLimit({
+  windowMs: FIFTEEN_MINUTES,
+  limit: 5,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { error: "Too many registration attempts. Please try later." },
+});
+
+export const loginLimiter = rateLimit({
+  windowMs: FIFTEEN_MINUTES,
+  limit: 10,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { error: "Too many login attempts. Please try again later." },
+});
 
 export const checkoutLimiter = rateLimit({
   windowMs: FIFTEEN_MINUTES,

@@ -13,6 +13,7 @@ import { Link, useLocation, useSearchParams } from "react-router";
 import ProductGrid from "../components/ProductGrid";
 import type { CatalogResponse, Product } from "../types/product";
 import "./CollectionPage.css";
+import { usePageTitle } from "../utils/usePageTitle";
 
 const DEPARTMENTS = [
   { value: "", label: "All" },
@@ -35,6 +36,7 @@ export default function CollectionPage() {
   const department = DEPARTMENTS.some((d) => d.value === requested) ? requested : "";
   const search = (searchParams.get("search") ?? "").slice(0, 80);
   const heading = DEPARTMENTS.find((d) => d.value === department && d.value)?.label ?? "Our Collection";
+  usePageTitle(heading === "Our Collection" ? "Collection" : `${heading} Collection`);
 
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [draft, setDraft] = useState(search);

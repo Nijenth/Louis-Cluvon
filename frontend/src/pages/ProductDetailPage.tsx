@@ -12,6 +12,7 @@ import NotFoundPage from "./NotFoundPage";
 import "./ProductDetailPage.css";
 import ProductGallery, { type ProductImage, } from "../components/ProductGallery";
 import { useCart } from "../cart/CartContext";
+import { usePageTitle } from "../utils/usePageTitle";
 
 
 
@@ -89,6 +90,7 @@ export default function ProductDetailPage() {
 
   // Store product information fetched from Express.
   const [product, setProduct] = useState<ProductDetail | null>(null);
+  usePageTitle(product?.name ?? "Product");
 
   // Store the selected variant's SKU.
   const [selectedSku, setSelectedSku] = useState<string | null>(null);

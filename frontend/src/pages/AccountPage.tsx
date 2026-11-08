@@ -26,12 +26,14 @@ import {
 } from "../api/auth";
 
 import "./LoginPage.css";
+import { usePageTitle } from "../utils/usePageTitle";
 
 // ============================================================
 // SECTION 2: CUSTOMER ACCOUNT COMPONENT
 // ============================================================
 
 export default function AccountPage() {
+  usePageTitle("Your Account");
     // Access the current customer from shared React state.
     const { user, isLoading, refreshAuth } = useAuth();
 

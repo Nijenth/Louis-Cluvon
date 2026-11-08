@@ -7,6 +7,7 @@ describe("validateEnvironment", () => {
     expect(validateEnvironment({ NODE_ENV: "development" })).toEqual({
       port: 3001,
       storefrontOrigin: "http://localhost:5173",
+      trustProxy: 0,
       secureCookies: false,
       developmentFeaturesEnabled: true,
     });
@@ -25,6 +26,7 @@ describe("validateEnvironment", () => {
     })).toEqual({
       port: 8443,
       storefrontOrigin: "https://shop.example",
+      trustProxy: 0,
       secureCookies: true,
       developmentFeaturesEnabled: false,
     });
@@ -73,5 +75,15 @@ describe("validateEnvironment", () => {
       NODE_ENV: "development",
       STOREFRONT_ORIGIN: origin,
     })).toThrow("STOREFRONT_ORIGIN must be an exact HTTP or HTTPS origin.");
+  });
+
+  it.each([["0", 0], ["1", 1], ["10", 10]])("accepts TRUST_PROXY %s", (TRUST_PROXY, hops) => {
+    expect(validateEnvironment({ NODE_ENV: "production", STOREFRONT_ORIGIN: "https://shop.example", TRUST_PROXY }).trustProxy)
+      .toBe(hops);
+  });
+
+  it.each(["", "true", "-1", "1.5", "11", " 1 "])("rejects invalid TRUST_PROXY %s", (TRUST_PROXY) => {
+    expect(() => validateEnvironment({ NODE_ENV: "development", TRUST_PROXY }))
+      .toThrow(/^TRUST_PROXY /);
   });
 });
