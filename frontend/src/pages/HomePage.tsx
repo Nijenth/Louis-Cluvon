@@ -15,12 +15,14 @@ import HomeFooter from "../components/HomeFooter";
 // SECTION 2: Define the homepage.
 export default function HomePage() {
   return (
-    <main>
-      <HomeHero />
-      <HomeCollections />
-      <HomeServices />
-      <HomeNewsletter />
+    <>
+      <main>
+        <HomeHero />
+        <HomeCollections />
+        <HomeServices />
+        <HomeNewsletter />
+      </main>
       <HomeFooter />
-    </main>
+    </>
   );
 }

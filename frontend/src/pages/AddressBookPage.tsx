@@ -41,6 +41,7 @@ import "./AddressBookPage.css";
 
 // SECTION: CUSTOMER ADDRESS CREATION FORM
 import AddressForm from "../components/AddressForm";
+import { countryName } from "../utils/country";
 
 // ============================================================
 // SECTION 2: ADDRESS BOOK COMPONENT
@@ -367,7 +368,7 @@ export default function AddressBookPage() {
                                     </span>
 
                                     <span>{address.postalCode}</span>
-                                    <span>{address.countryCode}</span>
+                                    <span>{countryName(address.countryCode)}</span>
 
                                     {address.phone && (
                                         <span>{address.phone}</span>

@@ -1,68 +1,57 @@
 // ============================================================
 // FILE: frontend/src/components/HomeFooter.tsx
-//
-// PURPOSE:
-// Display the Louis Cluvon footer from our Figma design.
-//
-// The informational pages will be connected later.
+// PURPOSE: Site footer with customer-service and company links.
 // ============================================================
+
+import { Link } from "react-router";
 
 import "./HomeFooter.css";
 
-// SECTION 1: Customer service items.
 const customerService = [
-  "Contact Us",
-  "My Order",
-  "Email Unsubscribe",
-  "FAQs",
+  { label: "Contact Us", to: "/contact" },
+  { label: "My Orders", to: "/account/orders" },
+  { label: "Services", to: "/services" },
+  { label: "FAQs", to: "/faq" },
+  { label: "Email Unsubscribe", to: "/unsubscribe" },
 ];
 
-// SECTION 2: Company information items.
 const companyInformation = [
-  "About Louis Cluvon",
-  "Code of Ethics",
-  "Privacy Policy",
-  "Cookie Policy",
-  "Cookie Settings",
+  { label: "About Louis Cluvon", to: "/about" },
+  { label: "Code of Ethics", to: "/ethics" },
+  { label: "Privacy Policy", to: "/privacy" },
+  { label: "Cookie Policy", to: "/cookies" },
 ];
 
-// SECTION 3: Footer component.
 export default function HomeFooter() {
   return (
     <footer className="lc-footer">
-
-      {/* SECTION 4: Information columns */}
       <div className="lc-footer__columns">
-
-        {/* Customer service column */}
-        <div className="lc-footer__column">
-          <h2>MAY WE HELP YOU?</h2>
-
+        <nav className="lc-footer__column" aria-labelledby="lc-footer-help">
+          <h2 id="lc-footer-help">MAY WE HELP YOU?</h2>
           <ul>
             {customerService.map((item) => (
-              <li key={item}>{item}</li>
+              <li key={item.to}>
+                <Link to={item.to}>{item.label}</Link>
+              </li>
             ))}
           </ul>
-        </div>
+        </nav>
 
-        {/* Company information column */}
-        <div className="lc-footer__column">
-          <h2>THE COMPANY</h2>
-
+        <nav className="lc-footer__column" aria-labelledby="lc-footer-company">
+          <h2 id="lc-footer-company">THE COMPANY</h2>
           <ul>
             {companyInformation.map((item) => (
-              <li key={item}>{item}</li>
+              <li key={item.to}>
+                <Link to={item.to}>{item.label}</Link>
+              </li>
             ))}
           </ul>
-        </div>
-
+        </nav>
       </div>
 
-      {/* SECTION 5: Large brand wordmark */}
-      <div className="lc-footer__brand">
+      <div className="lc-footer__brand" aria-hidden="true">
         LOUIS CLUVON
       </div>
-
     </footer>
   );
 }

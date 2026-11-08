@@ -1,0 +1,240 @@
+.lc-collection {
+  width: min(1200px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 56px 0 112px;
+  color: #111111;
+}
+
+.lc-collection__eyebrow {
+  margin: 0 0 12px;
+  color: #6b6b6b;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.lc-collection__header h1 {
+  margin: 0;
+  font-family: "Bodoni Moda", Didot, serif;
+  font-size: clamp(34px, 5vw, 52px);
+  font-weight: 400;
+}
+
+.lc-collection__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin: 40px 0 32px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #dddddd;
+}
+
+.lc-collection__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lc-collection__tabs a {
+  display: inline-block;
+  padding: 6px 0;
+  color: #6b6b6b;
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.lc-collection__tabs a:hover,
+.lc-collection__tabs a[aria-current="page"] {
+  color: #111111;
+}
+
+.lc-collection__tabs a[aria-current="page"] {
+  box-shadow: 0 1px 0 0 #111111;
+}
+
+.lc-collection__search {
+  display: flex;
+  width: min(320px, 100%);
+  border-bottom: 1px solid #111111;
+}
+
+.lc-collection__search label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.lc-collection__search input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 15px;
+}
+
+.lc-collection__search input:focus-visible {
+  outline: none;
+}
+
+.lc-collection__search:focus-within {
+  box-shadow: 0 1px 0 0 #111111;
+}
+
+.lc-collection__search button,
+.lc-collection__summary button,
+.lc-collection__message button {
+  border: 0;
+  background: transparent;
+  color: #111111;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.lc-collection__search button:focus-visible,
+.lc-collection__tabs a:focus-visible,
+.lc-product-card__link:focus-visible {
+  outline: 2px solid #111111;
+  outline-offset: 3px;
+}
+
+.lc-collection__summary {
+  margin: -8px 0 28px;
+  color: #444444;
+  font-size: 14px;
+}
+
+.lc-collection__summary button {
+  margin-left: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.lc-collection__message {
+  padding: 48px 0;
+  text-align: center;
+}
+
+.lc-collection__message a {
+  color: #111111;
+}
+
+.lc-product-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 48px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lc-product-card__link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.lc-product-card__media {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: #f1ebe3;
+}
+
+.lc-product-card__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 12%;
+  transition: transform 300ms ease;
+}
+
+.lc-product-card__link:hover img {
+  transform: scale(1.03);
+}
+
+.lc-product-card__placeholder {
+  color: #b9ab99;
+  font-family: "Bodoni Moda", Didot, serif;
+  font-size: 40px;
+  letter-spacing: 0.2em;
+}
+
+.lc-product-card__badge {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  padding: 4px 10px;
+  background: #ffffff;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.lc-product-card__name {
+  margin: 16px 0 4px;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.lc-product-card__link:hover .lc-product-card__name {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.lc-product-card__category,
+.lc-product-card__price,
+.lc-product-card__stock {
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+
+.lc-product-card__category,
+.lc-product-card__stock {
+  color: #6b6b6b;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lc-product-card__media img {
+    transition: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .lc-collection {
+    padding-top: 40px;
+  }
+
+  .lc-product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px 12px;
+  }
+
+  .lc-product-card__name {
+    font-size: 14px;
+  }
+
+  .lc-product-card__category,
+  .lc-product-card__price {
+    font-size: 13px;
+  }
+}

@@ -27,3 +27,13 @@ export const paymentLimiter = rateLimit({
   legacyHeaders: false,
   message: { error: "Too many payment attempts. Please wait a few minutes." },
 });
+
+// Newsletter sign-up and opt-out write to the database without a
+// session, so keep them tight: a person needs one or two tries.
+export const newsletterLimiter = rateLimit({
+  windowMs: FIFTEEN_MINUTES,
+  limit: 10,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { error: "Too many requests. Please wait a few minutes." },
+});

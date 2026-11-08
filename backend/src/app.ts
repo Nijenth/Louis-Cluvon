@@ -27,6 +27,7 @@ import authRouter from "./routes/auth.js";
 import accountRouter from "./routes/account.js";
 import ordersRouter from "./routes/orders.js";
 import paymentsRouter from "./routes/payments.js";
+import newsletterRouter from "./routes/newsletter.js";
 
 // ============================================================
 // SECTION 2: CREATE THE APPLICATION
@@ -66,6 +67,7 @@ export function createApp() {
   app.use("/api/auth", authRouter);
   app.use("/api/account", accountRouter);
   app.use("/api/orders", ordersRouter);
+  app.use("/api/newsletter", newsletterRouter);
 
   return app;
 }

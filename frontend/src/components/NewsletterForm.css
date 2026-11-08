@@ -1,0 +1,75 @@
+/* Shared by the homepage sign-up and the Unsubscribe page.
+   Colours follow the surrounding text (currentColor). */
+
+.lc-newsletter-form__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.lc-newsletter-form__row {
+  display: flex;
+  border-bottom: 1px solid currentColor;
+}
+
+.lc-newsletter-form__row input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+}
+
+.lc-newsletter-form__row input::placeholder {
+  color: inherit;
+  opacity: 0.7;
+}
+
+.lc-newsletter-form__row input:focus-visible {
+  outline: none;
+}
+
+.lc-newsletter-form__row:focus-within {
+  box-shadow: 0 1px 0 0 currentColor;
+}
+
+.lc-newsletter-form__row button {
+  padding: 0 4px 0 16px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.lc-newsletter-form__row button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.lc-newsletter-form__row button:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: 2px;
+}
+
+.lc-newsletter-form__error {
+  margin: 12px 0 0;
+  font-size: 13px;
+  text-align: left;
+}
+
+.lc-newsletter-form__done {
+  font-size: 15px;
+  font-weight: 500;
+}

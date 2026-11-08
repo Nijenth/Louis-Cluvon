@@ -79,6 +79,26 @@ describe("catalog API", () => {
     expect(body.data.every((product) => product.department === "LEATHER_GOODS")).toBe(true);
   });
 
+  test("catalog entries carry their first image or null", async () => {
+    const { prisma } = await import("./helpers.js");
+    const keystone = await prisma.product.findUniqueOrThrow({ where: { slug: "keystone-bag" } });
+    await prisma.productImage.createMany({
+      data: [
+        { productId: keystone.id, role: "BACK", src: "/back.svg", altText: "Back", position: 2 },
+        { productId: keystone.id, role: "FRONT", src: "/front.svg", altText: "Front", position: 1 },
+      ],
+    });
+
+    const body = (await request(app).get("/api/products?limit=24")).body as {
+      data: Array<{ slug: string; image: { src: string; altText: string } | null }>;
+    };
+    expect(body.data.find((p) => p.slug === "keystone-bag")?.image).toEqual({
+      src: "/front.svg",
+      altText: "Front",
+    });
+    expect(body.data.filter((p) => p.slug !== "keystone-bag").every((p) => p.image === null)).toBe(true);
+  });
+
   test("returns product details without inventory", async () => {
     const response = await request(app).get("/api/products/keystone-bag");
     expect(response.status).toBe(200);

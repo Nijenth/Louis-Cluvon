@@ -27,6 +27,7 @@ const APPLICATION_TABLES = [
   "User",
   "Inventory",
   "ProductImage",
+  "NewsletterSubscriber",
   "ProductVariant",
   "Product",
 ];

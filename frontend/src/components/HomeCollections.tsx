@@ -4,6 +4,8 @@
 // the Women's / Men's Fashion campaign sections.
 // ============================================================
 
+import { Link } from "react-router";
+
 import "./HomeCollections.css";
 
 export default function HomeCollections() {
@@ -24,24 +26,24 @@ export default function HomeCollections() {
       <div className="lc-collections__grid">
 
         {/* Women's Fashion */}
-        <div className="lc-collections__item">
+        <Link className="lc-collections__item" to="/collections?department=WOMEN">
           <img
             src="/media/homepage/womens-fashion.webp"
-            alt="Louis Cluvon women's fashion campaign"
+            alt=""
           />
 
           <p>Women’s Fashion</p>
-        </div>
+        </Link>
 
         {/* Men's Fashion */}
-        <div className="lc-collections__item">
+        <Link className="lc-collections__item" to="/collections?department=MEN">
           <img
             src="/media/homepage/mens-fashion.webp"
-            alt="Louis Cluvon men's fashion campaign"
+            alt=""
           />
 
           <p>Men’s Fashion</p>
-        </div>
+        </Link>
       </div>
     </section>
   );

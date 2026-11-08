@@ -26,6 +26,7 @@ import { useAuth } from "../auth/AuthContext";
 import { useCart } from "../cart/CartContext";
 import "./ShoppingBagPage.css";
 import "./CheckoutPage.css";
+import { countryName } from "../utils/country";
 
 type LoadedCheckout = {
   items: CartItem[];
@@ -212,7 +213,7 @@ export default function CheckoutPage() {
                         {address.city}
                         {address.region ? `, ${address.region}` : ""} {address.postalCode}
                       </span>
-                      <span>{address.countryCode}</span>
+                      <span>{countryName(address.countryCode)}</span>
                     </span>
                   </label>
                 ))}

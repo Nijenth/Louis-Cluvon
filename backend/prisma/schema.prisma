@@ -697,3 +697,21 @@ model PaymentEvent {
   @@unique([provider, providerEventId])
   @@index([orderId])
 }
+
+// ============================================================
+// MODEL: NewsletterSubscriber
+//
+// Email addresses that asked for Louis Cluvon updates. One row
+// per address (stored lowercase). unsubscribedAt is set when the
+// person opts out; subscribing again clears it. No emails are
+// sent yet: this only records consent.
+// ============================================================
+
+model NewsletterSubscriber {
+  id             String    @id @default(cuid())
+  email          String    @unique @db.VarChar(254)
+  source         String    @db.VarChar(40)
+  subscribedAt   DateTime
+  unsubscribedAt DateTime?
+  updatedAt      DateTime  @updatedAt
+}

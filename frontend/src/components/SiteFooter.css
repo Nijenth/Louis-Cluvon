@@ -1,0 +1,41 @@
+.lc-site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 32px;
+  padding: 32px 40px;
+  background: #111111;
+  color: #ffffff;
+}
+
+.lc-site-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+}
+
+.lc-site-footer a {
+  color: #ffffff;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.lc-site-footer a:hover,
+.lc-site-footer a:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.lc-site-footer p {
+  margin: 0;
+  font-family: "Bodoni Moda", Didot, serif;
+  font-size: 14px;
+  letter-spacing: 0.28em;
+}
+
+@media (max-width: 720px) {
+  .lc-site-footer {
+    padding: 32px 24px;
+  }
+}

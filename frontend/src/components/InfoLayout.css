@@ -1,0 +1,175 @@
+/* Text pages: one readable column in the house type. */
+
+.lc-info {
+  width: min(760px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 64px 0 112px;
+  color: #111111;
+}
+
+.lc-info__eyebrow {
+  margin: 0 0 16px;
+  color: #6b6b6b;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.lc-info__header h1 {
+  margin: 0;
+  font-family: "Bodoni Moda", Didot, serif;
+  font-size: clamp(34px, 5vw, 52px);
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.lc-info__intro {
+  margin-top: 24px;
+  color: #444444;
+  font-size: 17px;
+  line-height: 1.65;
+}
+
+.lc-info__intro p {
+  margin: 0 0 12px;
+}
+
+.lc-info__body {
+  margin-top: 56px;
+  border-top: 1px solid #dddddd;
+}
+
+.lc-info__body section {
+  padding: 40px 0;
+  border-bottom: 1px solid #dddddd;
+  scroll-margin-top: 24px;
+}
+
+.lc-info__body h2 {
+  margin: 0 0 16px;
+  font-family: "Bodoni Moda", Didot, serif;
+  font-size: 26px;
+  font-weight: 400;
+}
+
+.lc-info__body h3 {
+  margin: 24px 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.lc-info__body p,
+.lc-info__body li {
+  color: #333333;
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.lc-info__body p {
+  margin: 0 0 12px;
+}
+
+.lc-info__body ul {
+  margin: 0 0 12px;
+  padding-left: 20px;
+}
+
+.lc-info a {
+  color: #111111;
+  text-underline-offset: 3px;
+}
+
+.lc-info__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  margin-top: 8px;
+  padding: 0 32px;
+  background: #111111;
+  color: #ffffff !important;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.lc-info__button:focus-visible {
+  outline: 2px solid #111111;
+  outline-offset: 3px;
+}
+
+.lc-info__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin-top: 32px;
+}
+
+.lc-info__service {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 32px;
+  align-items: start;
+}
+
+.lc-info__service img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 312 / 316;
+  object-fit: cover;
+}
+
+.lc-info__faq dt {
+  margin-top: 28px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.lc-info__faq dd {
+  margin: 8px 0 0;
+  color: #333333;
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.lc-info__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.lc-info__table th,
+.lc-info__table td {
+  padding: 12px 8px 12px 0;
+  border-bottom: 1px solid #eeeeee;
+  text-align: left;
+  vertical-align: top;
+}
+
+.lc-info__unsubscribe {
+  max-width: 480px;
+  margin-top: 8px;
+}
+
+@media (max-width: 720px) {
+  .lc-info {
+    padding: 40px 0 80px;
+  }
+
+  .lc-info__service {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .lc-info__service img {
+    max-width: 280px;
+  }
+
+  .lc-info__table th:nth-child(3),
+  .lc-info__table td:nth-child(3) {
+    display: none;
+  }
+}
