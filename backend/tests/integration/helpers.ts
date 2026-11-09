@@ -18,6 +18,9 @@ export { TEST_ORIGIN } from "./constants.js";
 
 const APPLICATION_TABLES = [
   "PaymentEvent",
+  "OrderStatusChange",
+  "StaffSession",
+  "StaffUser",
   "OrderItem",
   "Order",
   "CartItem",

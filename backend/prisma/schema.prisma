@@ -509,6 +509,48 @@ model CustomerAddress {
 // customer submitted checkout. Payment verification comes later.
 // ============================================================
 
+// ============================================================
+// SECTION: STAFF ACCOUNTS
+//
+// Staff are kept apart from customers: their own table, their own
+// sign-in page (/admin/login) and their own session cookie. A staff
+// session can't shop and a customer account can never reach the
+// dashboard. Accounts are created from the command line only
+// (npm run staff:create), never through the website.
+// ============================================================
+
+model StaffUser {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  displayName  String?
+
+  // Set when access is taken away. Disabled staff can't sign in and
+  // their sessions stop working at once; their history is kept.
+  disabledAt DateTime?
+
+  sessions           StaffSession[]
+  orderStatusChanges OrderStatusChange[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Same design as AuthSession: only the SHA-256 hash of the random
+// token is stored.
+model StaffSession {
+  id          String    @id @default(cuid())
+  staffUserId String
+  staffUser   StaffUser @relation(fields: [staffUserId], references: [id], onDelete: Cascade)
+  tokenHash   String    @unique @db.VarChar(64)
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([staffUserId])
+  @@index([expiresAt])
+}
+
 enum OrderStatus {
   PENDING_PAYMENT
   CONFIRMED
@@ -606,6 +648,9 @@ model Order {
   stripeCheckoutSessionId String? @unique @db.VarChar(255)
   paidAt                  DateTime?
   paymentEvents           PaymentEvent[]
+
+  // Staff fulfilment steps (PROCESSING, SHIPPED, DELIVERED), oldest first.
+  statusChanges OrderStatusChange[]
 
   // SECTION 7: TIMESTAMPS
   createdAt DateTime @default(now())
@@ -714,4 +759,24 @@ model NewsletterSubscriber {
   subscribedAt   DateTime
   unsubscribedAt DateTime?
   updatedAt      DateTime  @updatedAt
+}
+
+// ============================================================
+// MODEL: OrderStatusChange
+//
+// Audit trail for staff fulfilment: who moved an order from one
+// status to the next, and when. Rows are only ever added.
+// ============================================================
+
+model OrderStatusChange {
+  id          String      @id @default(cuid())
+  orderId     String
+  order       Order       @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  fromStatus  OrderStatus
+  toStatus    OrderStatus
+  changedById String
+  changedBy   StaffUser   @relation(fields: [changedById], references: [id], onDelete: Restrict)
+  createdAt   DateTime
+
+  @@index([orderId, createdAt])
 }
