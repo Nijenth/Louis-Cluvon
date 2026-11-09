@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Nijenth/Louis-Cluvon/actions/workflows/ci.yml/badge.svg)](https://github.com/Nijenth/Louis-Cluvon/actions/workflows/ci.yml)
 
-A full-stack luxury fashion storefront: catalogue, bag, customer accounts, address book, stock reservation, Stripe payments and order history. React and TypeScript on the front, Express, Prisma and PostgreSQL behind it, and tested end to end.
+A full-stack luxury fashion storefront: catalogue, bag, customer accounts, address book, stock reservation, Stripe payments, order history and a staff dashboard for fulfilling orders. React and TypeScript on the front, Express, Prisma and PostgreSQL behind it, and tested end to end.
 
 Louis Cluvon is a fictional fashion house built as a portfolio project. Payments run in **Stripe test mode**, so no real money moves, and the campaign photography was created with AI.
 
@@ -13,6 +13,8 @@ Louis Cluvon is a fictional fashion house built as a portfolio project. Payments
 | ![Collection with department tabs and search](docs/screenshots/collection.webp) | ![Product page with size, colour and hardware options](docs/screenshots/product.webp) |
 | **Checkout** | **Order confirmed by Stripe webhook** |
 | ![Checkout with saved address and order review](docs/screenshots/checkout.webp) | ![Paid order with delivery address and totals](docs/screenshots/order-confirmed.webp) |
+| **Staff dashboard: every order** | **Staff dashboard: fulfilling an order** |
+| ![Staff order list with status filters](docs/screenshots/staff-orders.webp) | ![Order detail with the next fulfilment step and a history of who changed it](docs/screenshots/staff-order.webp) |
 
 <p>
   <img src="docs/screenshots/phone-home.webp" alt="Homepage on a phone" width="260">
