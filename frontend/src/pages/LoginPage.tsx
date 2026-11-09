@@ -17,7 +17,7 @@
 // ============================================================
 
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router";
+import { Link, Navigate } from "react-router";
 
 import {
     loginUser,
@@ -44,7 +44,7 @@ export default function LoginPage() {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     // Update the shared authentication state after login.
-    const { refreshAuth } = useAuth();
+    const { user, isLoading, refreshAuth } = useAuth();
 
     // SECTION 2.2: REQUEST STATE
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -144,6 +144,13 @@ export default function LoginPage() {
     // ==========================================================
     // SECTION 4: RENDER LOGIN PAGE
     // ==========================================================
+
+    // Someone already signed in who opens this page goes to their
+    // account instead. Not while this form is signing in, or after,
+    // so the "Welcome Back" message below still shows.
+    if (!isLoading && user && !customer && !isSubmitting) {
+        return <Navigate to="/account" replace />;
+    }
 
     return (
         <main className="lc-auth-page">

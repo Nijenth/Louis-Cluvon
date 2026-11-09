@@ -46,7 +46,14 @@ test("a new customer can register and sign in", async ({ page }) => {
   await expect(page).toHaveURL(/\/login$/);
   await signIn(page, customer.email);
 
+  await expect(page.getByRole("heading", { level: 1, name: "Welcome Back" })).toBeVisible();
   await expect(accountLink(page, customer.name)).toBeVisible();
+
+  // Once signed in, the sign-in and sign-up pages lead to the account.
+  await page.goto("/register");
+  await expect(page).toHaveURL(/\/account$/);
+  await page.goto("/login");
+  await expect(page).toHaveURL(/\/account$/);
 });
 
 test("a guest bag is kept after signing in", async ({ page }) => {

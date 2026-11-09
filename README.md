@@ -27,6 +27,7 @@ Louis Cluvon is a fictional fashion house built as a portfolio project. Payments
 - **Checkout** that reserves stock for a limited time, then hands off to **Stripe Checkout**.
 - **Payment confirmation by verified Stripe webhooks**, idempotent and safe against duplicate or out-of-order events.
 - **Automatic release** of unpaid reservations, checking Stripe first so a paid order is never cancelled.
+- **Staff dashboard** at `/admin`, with its own staff accounts and sign-in: staff see every order, filter by status, and move paid orders through processing, shipped and delivered, with a history of who changed what.
 - **Order history**, newsletter sign-up and opt-out, information pages and a 404 page.
 - Responsive layout for phones and desktops, usable with a keyboard.
 
@@ -47,6 +48,7 @@ The browser never decides prices, stock or totals; the API recalculates everythi
 ## Engineering highlights
 
 - **No overselling under concurrency.** Stock is reserved inside a transaction with row locks taken in one global order (user, order, inventory by variant), so two customers can't buy the last unit and transactions can't deadlock. A database `CHECK` constraint backs this up.
+- **Staff kept apart from customers.** Staff have their own accounts, sign-in page and session cookie, so a staff session can't shop and a customer account can never reach the dashboard. Sessions are checked against the database on every request, so disabling an account works immediately. Status changes lock the order row and only move one step forward, so two staff clicking at once can't skip a step, and each change is recorded in an audit table.
 - **Idempotent checkout and payments.** Retried checkout requests reuse an idempotency key; each Stripe event is recorded once, and a payment is only confirmed if the session, amount and currency all match the order.
 - **Defensive by default.** Origin checks on sign-in, bag, account, checkout and payment requests, rate limits on sign-up, sign-in, checkout, payment and newsletter endpoints, security headers via Helmet, and no internal IDs in API responses.
 - **Disposable test databases.** Integration and browser tests start their own PostgreSQL container, verify a marker before writing, and never touch the development database ([ADR-0001](docs/adr/0001-disposable-test-databases.md)).
@@ -68,8 +70,8 @@ The browser never decides prices, stock or totals; the API recalculates everythi
 | Suite | Count | What it covers |
 |---|---|---|
 | Unit | 175 | Configuration and safety checks |
-| Integration | 142 | Checkout, concurrency, reservations, Stripe webhooks, ownership, bag, address book, sign-up and sign-in, rate limits, catalogue and newsletter APIs against real PostgreSQL |
-| Browser (Playwright) | 15 | Browsing, bag, accounts, address book, checkout, order history, navigation, page titles, newsletter, 404 |
+| Integration | 154 | Checkout, concurrency, reservations, Stripe webhooks, ownership, bag, address book, sign-up and sign-in, rate limits, staff sign-in and dashboard, catalogue and newsletter APIs against real PostgreSQL |
+| Browser (Playwright) | 17 | Browsing, bag, accounts, address book, checkout, order history, staff sign-in and order fulfilment, navigation, page titles, newsletter, 404 |
 
 ## Development
 
@@ -154,6 +156,19 @@ Payments are optional. Without Stripe settings, orders are reserved but "Pay Now
 
 Only test keys are accepted; the API refuses to start with a live key. How payments are confirmed is described in [ADR-0002](docs/adr/0002-stripe-checkout-payments.md).
 
+#### Staff dashboard
+
+Staff accounts are separate from customer accounts and are made from the command line only, from `backend`:
+
+```bash
+npm run staff:create -- staff@example.com "Store Staff"   # prints a one-time password
+npm run staff:reset-password -- staff@example.com          # new password, signs out everywhere
+npm run staff:disable -- staff@example.com                 # stop access at once (history is kept)
+npm run staff:enable -- staff@example.com
+```
+
+Sign in at **http://localhost:5173/admin/login**. The dashboard has its own header, with no shop or bag. Open a paid order and use **Mark as processing**, **Mark as shipped** and **Mark as delivered**. Payment and cancellation stay automatic (Stripe and the release job), so staff can't set those by hand.
+
 #### Production jobs
 
 Unpaid orders hold stock until their reservation expires. In development the API releases them every minute. In production, run this from a scheduler (for example the hosting platform's cron) **every minute**:
@@ -180,6 +195,7 @@ GitHub Actions runs all of the above on every push to `main` and on pull request
 | `npm run db:status` | Show migration status |
 | `npm run db:generate` | Regenerate the Prisma client |
 | `npm run db:seed` | Import or update the catalog from `prisma/data/*.json` |
+| `npm run staff:create -- <email> "<name>"` | Create a staff account (see Staff dashboard for reset, disable and enable) |
 
 These commands use `DATABASE_URL` from `backend/.env`, so they target your development database.
 

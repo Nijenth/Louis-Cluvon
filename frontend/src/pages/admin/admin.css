@@ -1,0 +1,283 @@
+/* Staff dashboard: plain and dense, in the store's palette. */
+
+.lc-admin {
+  width: min(1200px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 48px 0 96px;
+  color: #111111;
+}
+
+.lc-admin h1 {
+  margin: 0 0 28px;
+  font-family: "Bodoni Moda", Didot, serif;
+  font-size: clamp(30px, 4vw, 42px);
+  font-weight: 400;
+}
+
+.lc-admin h2 {
+  margin: 0 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.lc-admin a {
+  color: #111111;
+}
+
+.lc-admin-eyebrow {
+  margin: 24px 0 8px;
+  color: #6b6b6b;
+  font-size: 12px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.lc-admin-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+}
+
+.lc-admin-tabs a {
+  display: inline-block;
+  padding: 8px 14px;
+  border: 1px solid #dedbd6;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.lc-admin-tabs a[aria-current="page"] {
+  border-color: #111111;
+  background: #111111;
+  color: #ffffff;
+}
+
+.lc-admin-table-wrap {
+  overflow-x: auto;
+  border: 1px solid #dedbd6;
+}
+
+.lc-admin-table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.lc-admin-table th,
+.lc-admin-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid #eeeeee;
+  text-align: left;
+  vertical-align: top;
+}
+
+/* Order numbers and dates read badly when they wrap on narrow screens;
+   the wrapper scrolls sideways instead. */
+.lc-admin-table td:nth-child(-n + 2) {
+  white-space: nowrap;
+}
+
+.lc-admin-table th {
+  background: #f7f5f2;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.lc-admin-muted {
+  display: block;
+  color: #6b6b6b;
+  font-size: 13px;
+}
+
+.lc-admin-status {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #eeeeee;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.lc-admin-status--confirmed { background: #f9eeda; }
+.lc-admin-status--processing { background: #e7f1fb; }
+.lc-admin-status--shipped { background: #efedff; }
+.lc-admin-status--delivered { background: #e5f4e4; }
+.lc-admin-status--cancelled { background: #fbebeb; }
+
+.lc-admin-pages {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 20px;
+  font-size: 14px;
+}
+
+.lc-admin-empty,
+.lc-admin-error {
+  padding: 32px 0;
+}
+
+.lc-admin-error {
+  color: #9b1c1c;
+}
+
+.lc-admin-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 24px;
+  margin-bottom: 32px;
+  border: 1px solid #dedbd6;
+  background: #ffffff;
+}
+
+.lc-admin-summary .lc-admin-muted {
+  margin: 8px 0 0;
+}
+
+.lc-admin-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0 28px;
+  border: 0;
+  background: #111111;
+  color: #ffffff !important;
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  text-decoration: none;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.lc-admin-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.lc-admin-button:focus-visible,
+.lc-admin-tabs a:focus-visible {
+  outline: 2px solid #111111;
+  outline-offset: 3px;
+}
+
+.lc-admin-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 40px;
+  margin-bottom: 40px;
+}
+
+.lc-admin-grid address {
+  font-style: normal;
+  line-height: 1.7;
+}
+
+.lc-admin-grid p {
+  margin: 0 0 28px;
+  line-height: 1.7;
+}
+
+.lc-admin-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lc-admin-items li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid #eeeeee;
+}
+
+.lc-admin-total {
+  display: flex;
+  justify-content: space-between;
+}
+
+.lc-admin-history {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.lc-admin-history li {
+  padding: 6px 0;
+}
+
+@media (max-width: 720px) {
+  .lc-admin-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Dashboard header: deliberately not the shop's header, so it's
+   always clear you're in the staff area. */
+.lc-admin-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px max(24px, calc((100% - 1200px) / 2));
+  background: #111111;
+  color: #ffffff;
+}
+
+.lc-admin-brand {
+  color: #ffffff;
+  font-size: 15px;
+  letter-spacing: 0.24em;
+  text-decoration: none;
+}
+
+.lc-admin-brand span {
+  margin-left: 10px;
+  padding: 2px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.lc-admin-header nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  align-items: center;
+  font-size: 14px;
+}
+
+.lc-admin-header nav a,
+.lc-admin-header nav button {
+  color: #ffffff;
+}
+
+.lc-admin-header nav button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.lc-admin-header-user {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.lc-admin-login {
+  min-height: 100vh;
+}

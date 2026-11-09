@@ -32,6 +32,7 @@ import accountRouter from "./routes/account.js";
 import ordersRouter from "./routes/orders.js";
 import paymentsRouter from "./routes/payments.js";
 import newsletterRouter from "./routes/newsletter.js";
+import adminRouter from "./routes/admin.js";
 
 // ============================================================
 // SECTION 2: CREATE THE APPLICATION
@@ -80,6 +81,7 @@ export function createApp() {
   app.use("/api/account", accountRouter);
   app.use("/api/orders", ordersRouter);
   app.use("/api/newsletter", newsletterRouter);
+  app.use("/api/admin", adminRouter);
 
   // SECTION 2.5: ERRORS
   // Unknown /api addresses and unhandled errors get one consistent

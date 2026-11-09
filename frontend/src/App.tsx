@@ -6,7 +6,8 @@
 // ============================================================
 
 // SECTION 1: React Router.
-import { Routes, Route } from "react-router";
+import { lazy, Suspense } from "react";
+import { Routes, Route, Navigate } from "react-router";
 
 // SECTION 2: Our application pages.
 import HomePage from "./pages/HomePage";
@@ -56,17 +57,27 @@ import UnsubscribePage from "./pages/info/UnsubscribePage";
 import ScrollManager from "./components/ScrollManager";
 import SiteFooter from "./components/SiteFooter";
 
+// The staff dashboard is its own area with its own sign-in. Its pages
+// load only when someone opens /admin, so shoppers never download
+// them. The API checks the staff session on every request.
+const AdminLoginPage = lazy(() => import("./pages/admin/AdminLoginPage"));
+const AdminLayout = lazy(() => import("./pages/admin/AdminLayout"));
+const AdminOrdersPage = lazy(() => import("./pages/admin/AdminOrdersPage"));
+const AdminOrderDetailPage = lazy(() => import("./pages/admin/AdminOrderDetailPage"));
+
 // SECTION 4: Route configuration.
 function App() {
   const { pathname } = useLocation();
   const isHome = pathname === "/";
+  // The staff area has its own header and no shop footer.
+  const showShopFrame = !isHome && !pathname.startsWith("/admin");
 
   return (
     <AuthProvider>
       <CartProvider>
         <ScrollManager />
         {/* The homepage has its own header and footer. */}
-        {!isHome && <SiteHeader />}
+        {showShopFrame && <SiteHeader />}
 
         <Routes>
           <Route path="/" element={<HomePage />} />
@@ -109,6 +120,14 @@ function App() {
             element={<OrderDetailPage />}
           />
 
+          {/* SECTION: STAFF DASHBOARD (separate staff sign-in) */}
+          <Route path="/admin/login" element={<Suspense fallback={null}><AdminLoginPage /></Suspense>} />
+          <Route path="/admin" element={<Suspense fallback={null}><AdminLayout /></Suspense>}>
+            <Route index element={<Navigate to="/admin/orders" replace />} />
+            <Route path="orders" element={<AdminOrdersPage />} />
+            <Route path="orders/:orderNumber" element={<AdminOrderDetailPage />} />
+          </Route>
+
           {/* SECTION: INFORMATION PAGES */}
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/services" element={<ServicesPage />} />
@@ -122,7 +141,7 @@ function App() {
           {/* Anything else */}
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
-        {!isHome && <SiteFooter />}
+        {showShopFrame && <SiteFooter />}
       </CartProvider>
     </AuthProvider>
   );

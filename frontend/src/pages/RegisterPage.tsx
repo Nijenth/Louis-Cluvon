@@ -18,9 +18,10 @@
 // ============================================================
 
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router";
+import { Link, Navigate } from "react-router";
 
 import { registerUser } from "../api/auth";
+import { useAuth } from "../auth/AuthContext";
 
 // Reuse the existing luxury authentication design.
 import "./LoginPage.css";
@@ -32,6 +33,7 @@ import { usePageTitle } from "../utils/usePageTitle";
 
 export default function RegisterPage() {
   usePageTitle("Create Account");
+  const { user, isLoading } = useAuth();
   // SECTION 2.1: CUSTOMER INPUT
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
@@ -103,6 +105,12 @@ export default function RegisterPage() {
   // ==========================================================
   // SECTION 4: RENDER REGISTRATION PAGE
   // ==========================================================
+
+  // Someone already signed in goes to their account; they would
+  // need to sign out before creating another one.
+  if (!isLoading && user) {
+    return <Navigate to="/account" replace />;
+  }
 
   return (
     <main className="lc-auth-page">

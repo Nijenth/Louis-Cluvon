@@ -33,6 +33,16 @@ export const loginLimiter = rateLimit({
   message: { error: "Too many login attempts. Please try again later." },
 });
 
+// Staff sign-in has its own counter, so shoppers' failed sign-ins
+// can't lock staff out and the other way round.
+export const staffLoginLimiter = rateLimit({
+  windowMs: FIFTEEN_MINUTES,
+  limit: 10,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { error: "Too many sign-in attempts. Please try again later." },
+});
+
 export const checkoutLimiter = rateLimit({
   windowMs: FIFTEEN_MINUTES,
   limit: 30,
